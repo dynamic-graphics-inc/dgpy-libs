@@ -346,7 +346,7 @@ dependencies = [
     { name = "dgpylibs" },
     { name = "dgpytest" },
     { name = "fmts" },
-    { name = "h5", extra = ["cli", "ry"] },
+    { name = "h5", extra = ["all"] },
     { name = "jsonbourne" },
     { name = "lager" },
     { name = "listless" },
@@ -389,7 +389,7 @@ requires-dist = [
     { name = "dgpylibs", editable = "libs/dgpylibs" },
     { name = "dgpytest", editable = "libs/dgpytest" },
     { name = "fmts", editable = "libs/fmts" },
-    { name = "h5", extras = ["cli", "ry"], editable = "libs/h5" },
+    { name = "h5", extras = ["all"], editable = "libs/h5" },
     { name = "jsonbourne", editable = "libs/jsonbourne" },
     { name = "lager", editable = "libs/lager" },
     { name = "listless", editable = "libs/listless" },
@@ -520,6 +520,11 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+all = [
+    { name = "click" },
+    { name = "rich" },
+    { name = "ry" },
+]
 cli = [
     { name = "click" },
     { name = "rich" },
@@ -537,12 +542,13 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "click", marker = "extra == 'cli'", specifier = ">=8.2.1" },
+    { name = "h5", extras = ["cli", "ry"], marker = "extra == 'all'", editable = "libs/h5" },
     { name = "h5py", specifier = ">=3.7" },
     { name = "numpy", specifier = ">=1.23.2" },
     { name = "rich", marker = "extra == 'cli'", specifier = ">=14.1" },
     { name = "ry", marker = "extra == 'ry'", specifier = ">=0.0.57" },
 ]
-provides-extras = ["cli", "ry"]
+provides-extras = ["all", "cli", "ry"]
 
 [package.metadata.requires-dev]
 dev = [

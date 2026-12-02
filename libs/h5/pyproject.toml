@@ -26,6 +26,9 @@ dependencies = [
   "h5py>=3.7",
   "numpy>=1.23.2",
 ]
+optional-dependencies.all = [
+  "h5[cli,ry]",
+]
 optional-dependencies.cli = [
   "click>=8.2.1",
   "rich>=14.1",

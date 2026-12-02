@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import fnmatch
 import re
 import sys
 
@@ -84,51 +85,24 @@ def true(string: str) -> bool:
     return True
 
 
-def _glob_regex(pattern: str) -> str:
-    """Translate a glob to a regex with the `ry.globster` rules
-
-    `*` and `?` also match `/`; `**/` (start), `/**/` (middle), and
-    `/**` (end) match zero or more path parts; `[...]` is a character class.
-    """
-    parts: list[str] = []
-    i, n = 0, len(pattern)
-    while i < n:
-        if pattern.startswith("**/", i) and (i == 0 or pattern[i - 1] == "/"):
-            parts.append("(?:.*/)?")
-            i += 3
-        elif pattern.startswith("/**", i) and i + 3 == n:
-            parts.append("/.*")
-            i += 3
-        elif pattern[i] == "*":
-            parts.append(".*")
-            i += 1
-        elif pattern[i] == "?":
-            parts.append(".")
-            i += 1
-        elif pattern[i] == "[" and (j := pattern.find("]", i + 2)) != -1:
-            body = pattern[i + 1 : j].replace("\\", "\\\\")
-            if body[0] == "!":
-                body = "^" + body[1:]
-            parts.append(f"[{body}]")
-            i = j + 1
-        else:
-            parts.append(re.escape(pattern[i]))
-            i += 1
-    return "".join(parts)
-
-
 def _py_globster(include: tuple[str, ...], exclude: tuple[str, ...]) -> Matcher:
-    """Pure-python stand-in for `ry.globster` (used when ry is not installed)"""
-    inc = re.compile("|".join(f"(?:{_glob_regex(p)})" for p in include), re.DOTALL)
-    exc = (
-        re.compile("|".join(f"(?:{_glob_regex(p)})" for p in exclude), re.DOTALL)
-        if exclude
-        else None
-    )
+    """Pure-python stand-in for `ry.globster` (used when ry is not installed)
+
+    `fnmatch` has the same rules as ry for h5 keys, except that `/**/` must
+    also match zero path parts (`/a/**/b` matches `/a/b`): try each pattern
+    with `/**/` replaced by `/` too.
+    """
+
+    def _regex(patterns: tuple[str, ...]) -> re.Pattern[str]:
+        variants = {v for p in patterns for v in (p, p.replace("/**/", "/"))}
+        return re.compile("|".join(fnmatch.translate(v) for v in sorted(variants)))
+
+    inc = _regex(include)
+    exc = _regex(exclude) if exclude else None
 
     def _match(string: str) -> bool:
-        return inc.fullmatch(string) is not None and (
-            exc is None or exc.fullmatch(string) is None
+        return inc.match(string) is not None and (
+            exc is None or exc.match(string) is None
         )
 
     return _match

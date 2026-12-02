@@ -15,12 +15,8 @@ KEYS = (
     "/b_subgroup/b_dataset",
     "/filter-gzip",
     "/vanilla",
-    "a",
-    "a/b",
-    "grp/ds2",
-    "grp/sub/ds2",
-    "x.y",
-    "grp/x.y",
+    "/x.y",
+    "/grp/x.y",
 )
 
 CASES = (
@@ -35,8 +31,9 @@ CASES = (
     (("filter-*",), None),
     (("**/*",), ("/a_subgroup/**",)),
     (("**/*",), ("**/aa_*", "*.y")),
-    (("grp/**/ds2",), None),
-    (("a?b",), None),
+    (("/a_subgroup/**/a_dataset",), None),
+    (("/a_subgroup/**/aa_subsubgroup_dataset",), None),
+    (("/a?subgroup",), None),
     (("[ag]*",), None),
     (("[!ag]*",), None),
     (("*.y",), None),

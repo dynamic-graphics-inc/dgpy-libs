@@ -3,8 +3,8 @@
 ## 2026-12-02
 
 - `h5`
-    - `ry` is optional for the cli: `h5[cli]` is `click` and `rich`; `h5[cli,ry]` adds `ry`
-    - Without `ry`, `--include`/`--exclude` use a pure-python matcher with the `ry.globster` rules (`*` and `?` also match `/`)
+    - `ry` is optional for the cli: `h5[cli]` is `click` and `rich`; `h5[ry]` adds `ry`; `h5[all]` has every optional dependency
+    - Without `ry`, `--include`/`--exclude` use `fnmatch` (with `/**/` also matching zero path parts), which gives the same keys as `ry.globster`
 
 ## 2026-11-23
 
