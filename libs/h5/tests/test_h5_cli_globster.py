@@ -6,7 +6,7 @@ import pytest
 
 from h5 import cli
 
-KEYS = (
+_PATH_KEYS = (
     "/",
     "/a_subgroup",
     "/a_subgroup/a_dataset",
@@ -19,7 +19,7 @@ KEYS = (
     "/grp/x.y",
 )
 
-CASES = (
+_GLOB_PATTERN_CASES = (
     (("**/*",), None),
     (("**",), None),
     (("*",), None),
@@ -41,15 +41,15 @@ CASES = (
 )
 
 
-@pytest.mark.parametrize(("include", "exclude"), CASES)
+@pytest.mark.parametrize(("include", "exclude"), _GLOB_PATTERN_CASES)
 def test_py_globster_matches_ry(
     include: tuple[str, ...], exclude: tuple[str, ...] | None
 ) -> None:
     ry = pytest.importorskip("ry")
     patterns = [*include, *(f"!{p}" for p in exclude or ())]
-    expected = [k for k in KEYS if ry.globster(patterns)(k)]
+    expected = [k for k in _PATH_KEYS if ry.globster(patterns)(k)]
     matcher = cli._py_globster(include, exclude or ())
-    assert [k for k in KEYS if matcher(k)] == expected
+    assert [k for k in _PATH_KEYS if matcher(k)] == expected
 
 
 def test_make_globster_without_ry(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -57,7 +57,7 @@ def test_make_globster_without_ry(monkeypatch: pytest.MonkeyPatch) -> None:
     cli.make_globster.cache_clear()
     try:
         matcher = cli.make_globster(("**/*",), ("/a_subgroup/**",))
-        assert [k for k in KEYS[:6] if matcher(k)] == [
+        assert [k for k in _PATH_KEYS[:6] if matcher(k)] == [
             "/",
             "/a_subgroup",
             "/b_subgroup/b_dataset",
