@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 
 from collections.abc import Callable
@@ -18,16 +19,20 @@ from h5.__about__ import __version__
 
 try:
     import click
-    import ry
 
     from rich.console import Console
 except ImportError as ie:  # pragma: no cover
     raise ImportError(
-        "h5 cli requires click, rich, and ry; install with:\n"
+        "h5 cli requires click and rich; install with:\n"
         " - pip:    `pip install h5[cli]`\n"
         " - uv-pip: `uv pip install h5[cli]`\n"
         " - uv:     `uv add h5[cli]`"
     ) from ie
+
+try:
+    import ry
+except ImportError:  # pragma: no cover
+    ry = None  # type: ignore[assignment]
 
 console = Console()
 
@@ -79,11 +84,64 @@ def true(string: str) -> bool:
     return True
 
 
+def _glob_regex(pattern: str) -> str:
+    """Translate a glob to a regex with the `ry.globster` rules
+
+    `*` and `?` also match `/`; `**/` (start), `/**/` (middle), and
+    `/**` (end) match zero or more path parts; `[...]` is a character class.
+    """
+    parts: list[str] = []
+    i, n = 0, len(pattern)
+    while i < n:
+        if pattern.startswith("**/", i) and (i == 0 or pattern[i - 1] == "/"):
+            parts.append("(?:.*/)?")
+            i += 3
+        elif pattern.startswith("/**", i) and i + 3 == n:
+            parts.append("/.*")
+            i += 3
+        elif pattern[i] == "*":
+            parts.append(".*")
+            i += 1
+        elif pattern[i] == "?":
+            parts.append(".")
+            i += 1
+        elif pattern[i] == "[" and (j := pattern.find("]", i + 2)) != -1:
+            body = pattern[i + 1 : j].replace("\\", "\\\\")
+            if body[0] == "!":
+                body = "^" + body[1:]
+            parts.append(f"[{body}]")
+            i = j + 1
+        else:
+            parts.append(re.escape(pattern[i]))
+            i += 1
+    return "".join(parts)
+
+
+def _py_globster(include: tuple[str, ...], exclude: tuple[str, ...]) -> Matcher:
+    """Pure-python stand-in for `ry.globster` (used when ry is not installed)"""
+    inc = re.compile("|".join(f"(?:{_glob_regex(p)})" for p in include), re.DOTALL)
+    exc = (
+        re.compile("|".join(f"(?:{_glob_regex(p)})" for p in exclude), re.DOTALL)
+        if exclude
+        else None
+    )
+
+    def _match(string: str) -> bool:
+        return inc.fullmatch(string) is not None and (
+            exc is None or exc.fullmatch(string) is None
+        )
+
+    return _match
+
+
 @lru_cache(maxsize=16)
 def make_globster(
     include: tuple[str, ...] | None = ("**/*",),
     exclude: tuple[str, ...] | None = None,
-) -> Callable[[str], bool] | ry.Globster:
+) -> Matcher:
+    """Return a matcher; uses `ry.globster` if ry is installed"""
+    if ry is None:
+        return _py_globster(include or (), exclude or ())
     patterns: list[str] = []
     if include:
         patterns.extend(include)

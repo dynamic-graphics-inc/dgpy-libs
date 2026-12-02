@@ -346,7 +346,7 @@ dependencies = [
     { name = "dgpylibs" },
     { name = "dgpytest" },
     { name = "fmts" },
-    { name = "h5", extra = ["cli"] },
+    { name = "h5", extra = ["cli", "ry"] },
     { name = "jsonbourne" },
     { name = "lager" },
     { name = "listless" },
@@ -389,7 +389,7 @@ requires-dist = [
     { name = "dgpylibs", editable = "libs/dgpylibs" },
     { name = "dgpytest", editable = "libs/dgpytest" },
     { name = "fmts", editable = "libs/fmts" },
-    { name = "h5", extras = ["cli"], editable = "libs/h5" },
+    { name = "h5", extras = ["cli", "ry"], editable = "libs/h5" },
     { name = "jsonbourne", editable = "libs/jsonbourne" },
     { name = "lager", editable = "libs/lager" },
     { name = "listless", editable = "libs/listless" },
@@ -523,6 +523,8 @@ dependencies = [
 cli = [
     { name = "click" },
     { name = "rich" },
+]
+ry = [
     { name = "ry" },
 ]
 
@@ -538,9 +540,9 @@ requires-dist = [
     { name = "h5py", specifier = ">=3.7" },
     { name = "numpy", specifier = ">=1.23.2" },
     { name = "rich", marker = "extra == 'cli'", specifier = ">=14.1" },
-    { name = "ry", marker = "extra == 'cli'", specifier = ">=0.0.57" },
+    { name = "ry", marker = "extra == 'ry'", specifier = ">=0.0.57" },
 ]
-provides-extras = ["cli"]
+provides-extras = ["cli", "ry"]
 
 [package.metadata.requires-dev]
 dev = [

@@ -1,0 +1,69 @@
+"""h5.cli matchers with and without ry"""
+
+from __future__ import annotations
+
+import pytest
+
+from h5 import cli
+
+KEYS = (
+    "/",
+    "/a_subgroup",
+    "/a_subgroup/a_dataset",
+    "/a_subgroup/aa_subsubgroup",
+    "/a_subgroup/aa_subsubgroup/aa_subsubgroup_dataset",
+    "/b_subgroup/b_dataset",
+    "/filter-gzip",
+    "/vanilla",
+    "a",
+    "a/b",
+    "grp/ds2",
+    "grp/sub/ds2",
+    "x.y",
+    "grp/x.y",
+)
+
+CASES = (
+    (("**/*",), None),
+    (("**",), None),
+    (("*",), None),
+    (("/a_subgroup/**",), None),
+    (("a_subgroup/**",), None),
+    (("**/a_*",), None),
+    (("*dataset",), None),
+    (("/filter-*",), None),
+    (("filter-*",), None),
+    (("**/*",), ("/a_subgroup/**",)),
+    (("**/*",), ("**/aa_*", "*.y")),
+    (("grp/**/ds2",), None),
+    (("a?b",), None),
+    (("[ag]*",), None),
+    (("[!ag]*",), None),
+    (("*.y",), None),
+    (("/vanilla", "/b_subgroup/*"), None),
+)
+
+
+@pytest.mark.parametrize(("include", "exclude"), CASES)
+def test_py_globster_matches_ry(
+    include: tuple[str, ...], exclude: tuple[str, ...] | None
+) -> None:
+    ry = pytest.importorskip("ry")
+    patterns = [*include, *(f"!{p}" for p in exclude or ())]
+    expected = [k for k in KEYS if ry.globster(patterns)(k)]
+    matcher = cli._py_globster(include, exclude or ())
+    assert [k for k in KEYS if matcher(k)] == expected
+
+
+def test_make_globster_without_ry(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cli, "ry", None)
+    cli.make_globster.cache_clear()
+    try:
+        matcher = cli.make_globster(("**/*",), ("/a_subgroup/**",))
+        assert [k for k in KEYS[:6] if matcher(k)] == [
+            "/",
+            "/a_subgroup",
+            "/b_subgroup/b_dataset",
+        ]
+    finally:
+        cli.make_globster.cache_clear()

@@ -29,6 +29,8 @@ dependencies = [
 optional-dependencies.cli = [
   "click>=8.2.1",
   "rich>=14.1",
+]
+optional-dependencies.ry = [
   "ry>=0.0.57",
 ]
 urls.Homepage = "https://github.com/dynamic-graphics-inc/dgpy-libs/tree/main/libs/h5"

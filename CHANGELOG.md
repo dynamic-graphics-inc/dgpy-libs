@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-12-02
+
+- `h5`
+    - `ry` is optional for the cli: `h5[cli]` is `click` and `rich`; `h5[cli,ry]` adds `ry`
+    - Without `ry`, `--include`/`--exclude` use a pure-python matcher with the `ry.globster` rules (`*` and `?` also match `/`)
+
 ## 2026-11-23
 
 - Config
