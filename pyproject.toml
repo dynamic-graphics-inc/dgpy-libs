@@ -22,7 +22,7 @@ dependencies = [
   "dgpylibs",
   "dgpytest",
   "fmts",
-  "h5[cli]",
+  "h5[all]",
   "jsonbourne",
   "lager",
   "listless",

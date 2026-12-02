@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import fnmatch
+import re
 import sys
 
 from collections.abc import Callable
@@ -18,16 +20,20 @@ from h5.__about__ import __version__
 
 try:
     import click
-    import ry
 
     from rich.console import Console
 except ImportError as ie:  # pragma: no cover
     raise ImportError(
-        "h5 cli requires click, rich, and ry; install with:\n"
+        "h5 cli requires click and rich; install with:\n"
         " - pip:    `pip install h5[cli]`\n"
         " - uv-pip: `uv pip install h5[cli]`\n"
         " - uv:     `uv add h5[cli]`"
     ) from ie
+
+try:
+    import ry
+except ImportError:  # pragma: no cover
+    ry = None  # type: ignore[assignment]
 
 console = Console()
 
@@ -79,11 +85,37 @@ def true(string: str) -> bool:
     return True
 
 
+def _py_globster(include: tuple[str, ...], exclude: tuple[str, ...]) -> Matcher:
+    """Pure-python stand-in for `ry.globster` (used when ry is not installed)
+
+    `fnmatch` has the same rules as ry for h5 keys, except that `/**/` must
+    also match zero path parts (`/a/**/b` matches `/a/b`): try each pattern
+    with `/**/` replaced by `/` too.
+    """
+
+    def _regex(patterns: tuple[str, ...]) -> re.Pattern[str]:
+        variants = {v for p in patterns for v in (p, p.replace("/**/", "/"))}
+        return re.compile("|".join(fnmatch.translate(v) for v in sorted(variants)))
+
+    inc = _regex(include)
+    exc = _regex(exclude) if exclude else None
+
+    def _match(string: str) -> bool:
+        return inc.match(string) is not None and (
+            exc is None or exc.match(string) is None
+        )
+
+    return _match
+
+
 @lru_cache(maxsize=16)
 def make_globster(
     include: tuple[str, ...] | None = ("**/*",),
     exclude: tuple[str, ...] | None = None,
-) -> Callable[[str], bool] | ry.Globster:
+) -> Matcher:
+    """Return a matcher; uses `ry.globster` if ry is installed"""
+    if ry is None:
+        return _py_globster(include or (), exclude or ())
     patterns: list[str] = []
     if include:
         patterns.extend(include)
