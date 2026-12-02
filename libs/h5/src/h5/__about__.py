@@ -7,4 +7,4 @@ __all__ = ("__description__", "__pkgroot__", "__title__", "__version__")
 __title__ = "h5"
 __description__ = "H5py utils"
 __pkgroot__ = __file__[:-13]
-__version__ = "0.12.2"
+__version__ = "0.13.0"

@@ -4,7 +4,7 @@ requires = [ "uv-build>=0.8,<0.14" ]
 
 [project]
 name = "h5"
-version = "0.12.2"
+version = "0.13.0"
 description = "H5py utils"
 readme = "README.md"
 keywords = [ "h5", "h5py", "hdf5", "numpy" ]
@@ -34,7 +34,7 @@ optional-dependencies.cli = [
   "rich>=14.1",
 ]
 optional-dependencies.ry = [
-  "ry>=0.0.57",
+  "ry>=0.0.112",
 ]
 urls.Homepage = "https://github.com/dynamic-graphics-inc/dgpy-libs/tree/main/libs/h5"
 urls.Repository = "https://github.com/dynamic-graphics-inc/dgpy-libs"

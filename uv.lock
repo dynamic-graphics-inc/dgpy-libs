@@ -511,7 +511,7 @@ wheels = [
 
 [[package]]
 name = "h5"
-version = "0.12.2"
+version = "0.13.0"
 source = { editable = "libs/h5" }
 dependencies = [
     { name = "h5py" },
@@ -546,7 +546,7 @@ requires-dist = [
     { name = "h5py", specifier = ">=3.7" },
     { name = "numpy", specifier = ">=1.23.2" },
     { name = "rich", marker = "extra == 'cli'", specifier = ">=14.1" },
-    { name = "ry", marker = "extra == 'ry'", specifier = ">=0.0.57" },
+    { name = "ry", marker = "extra == 'ry'", specifier = ">=0.0.112" },
 ]
 provides-extras = ["all", "cli", "ry"]
 
