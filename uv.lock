@@ -2145,7 +2145,7 @@ wheels = [
 
 [[package]]
 name = "shellfish"
-version = "0.8.0"
+version = "0.8.1"
 source = { editable = "libs/shellfish" }
 dependencies = [
     { name = "aiopen" },
