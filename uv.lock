@@ -418,7 +418,7 @@ dev = [
     { name = "ruff", specifier = "==0.17.6" },
     { name = "rumdl", specifier = "==0.3.10" },
     { name = "tomli", specifier = ">=2.0.1" },
-    { name = "ty", specifier = ">=1.0.0" },
+    { name = "ty", specifier = ">=1.1.0" },
 ]
 
 [[package]]
