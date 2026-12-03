@@ -2145,13 +2145,12 @@ wheels = [
 
 [[package]]
 name = "shellfish"
-version = "0.8.0"
+version = "0.8.1"
 source = { editable = "libs/shellfish" }
 dependencies = [
     { name = "aiopen" },
     { name = "asyncify" },
     { name = "jsonbourne" },
-    { name = "listless" },
     { name = "pydantic" },
 ]
 
@@ -2167,7 +2166,6 @@ requires-dist = [
     { name = "aiopen", editable = "libs/aiopen" },
     { name = "asyncify", editable = "libs/asyncify" },
     { name = "jsonbourne", editable = "libs/jsonbourne" },
-    { name = "listless", editable = "libs/listless" },
     { name = "pydantic", specifier = ">=2.0.3" },
 ]
 

@@ -28,9 +28,9 @@ from typing import (
 )
 
 from asyncify import asyncify
-from listless import flatten_strings as _flatten_strings
 from shellfish import fs, sp
 from shellfish.__about__ import __version__
+from shellfish._lib.iterables import flatten_strings as _flatten_strings
 from shellfish.dev import run_async as __run_async
 from shellfish.done import (
     Done as Done,

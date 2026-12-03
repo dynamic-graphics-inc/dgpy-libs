@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-12-03
+
+- `shellfish`
+    - v0.8.1
+    - No longer depends on `listless`: `flatten_strings` and `exhaust` are copied into the private `shellfish._lib.iterables`
+
 ## 2026-12-02
 
 - `h5`
