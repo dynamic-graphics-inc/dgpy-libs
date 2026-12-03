@@ -8,10 +8,9 @@ version = "0.13.0"
 description = "Runtime imports and dependency utils"
 readme = "README.md"
 keywords = [ "decorator", "dgpy", "import", "requires" ]
+license = "MIT"
 authors = [ { name = "jesse", email = "jesse@dgi.com" } ]
 requires-python = ">=3.11,<4.0"
-
-license = "MIT"
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
@@ -23,7 +22,7 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Typing :: Typed",
 ]
-dependencies = [  ]
+dependencies = []
 
 [dependency-groups]
 dev = [
@@ -31,25 +30,21 @@ dev = [
   "typing-extensions>=4.5,<5; python_version<'3.11'",
 ]
 
+[tool]
 [tool.hatch]
-[tool.hatch.metadata]
-allow-direct-references = true
-
-[tool.hatch.build.targets.wheel]
-packages = [ "src/requires" ]
-
-[tool.hatch.build.targets.sdist]
-include = [ "src", "pyproject.toml", "README.md", "LICENSE" ]
+build.targets.sdist.include = [ "src", "pyproject.toml", "README.md", "LICENSE" ]
+build.targets.wheel.packages = [ "src/requires" ]
+metadata.allow-direct-references = true
 
 [tool.ruff]
 extend = "../../pyproject.toml"
 
-[tool.pytest.ini_options]
-asyncio_default_fixture_loop_scope = "function"
-minversion = "8.0"
-addopts = [ "-ra", "--strict-config", "--strict-markers", "--doctest-modules" ]
-xfail_strict = true
-markers = [
+[tool.pytest]
+ini_options.asyncio_default_fixture_loop_scope = "function"
+ini_options.minversion = "8.0"
+ini_options.addopts = [ "-ra", "--strict-config", "--strict-markers", "--doctest-modules" ]
+ini_options.xfail_strict = true
+ini_options.markers = [
   "slow: marks tests as slow (deselect with '-m \"not slow\"')",
   "timeout",
   "skip: skip test",
@@ -57,26 +52,22 @@ markers = [
   "aio: asyncio tests",
   "version",
 ]
-filterwarnings = [ "error" ]
+ini_options.filterwarnings = [ "error" ]
 
-[tool.coverage.run]
-source = [ 'requires' ]
-branch = true
-context = '${CONTEXT}'
-omit = [ "**/__main__.py" ]
-
-[tool.coverage.report]
-precision = 2
-show_missing = true
-exclude_lines = [
-  'pragma: nocov',
-  'pragma: no cover',
-  'raise NotImplementedError',
-  'if TYPE_CHECKING:',
-  '@overload',
-  '\(Protocol\):$',
-  'if 0:',
-  'if False:',
+[tool.coverage]
+report.precision = 2
+report.show_missing = true
+report.exclude_lines = [
+  "pragma: nocov",
+  "pragma: no cover",
+  "raise NotImplementedError",
+  "if TYPE_CHECKING:",
+  "@overload",
+  "\\(Protocol\\):$",
+  "if 0:",
+  "if False:",
 ]
-
-[tool]
+run.source = [ "requires" ]
+run.branch = true
+run.context = "${CONTEXT}"
+run.omit = [ "**/__main__.py" ]

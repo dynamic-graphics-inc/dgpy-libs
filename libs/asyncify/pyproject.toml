@@ -8,9 +8,9 @@ version = "0.13.0"
 description = "sync 2 async"
 readme = "README.md"
 keywords = [ "async", "asyncify", "asyncio", "dgpy" ]
+license = "MIT"
 authors = [ { name = "jesse", email = "jesse@dgi.com" } ]
 requires-python = ">=3.11,<4.0"
-license = "MIT"
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
@@ -19,9 +19,10 @@ classifiers = [
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Typing :: Typed",
 ]
-dependencies = [  ]
+dependencies = []
 
 [dependency-groups]
 dev = [
@@ -30,60 +31,50 @@ dev = [
   "pytest-asyncio>=1",
 ]
 
+[tool]
 [tool.hatch]
-[tool.hatch.metadata]
-allow-direct-references = true
-
-[tool.hatch.build.targets.wheel]
-packages = [ "src/asyncify" ]
-
-[tool.hatch.build.targets.sdist]
-include = [
+build.targets.sdist.include = [
   "src",
   "pyproject.toml",
   "README.md",
   "LICENSE",
 ]
+build.targets.wheel.packages = [ "src/asyncify" ]
+metadata.allow-direct-references = true
 
 [tool.ruff]
 extend = "../../pyproject.toml"
 
-[tool.pytest.ini_options]
-asyncio_default_fixture_loop_scope = "function"
-minversion = "8.0"
-addopts = [
+[tool.pytest]
+ini_options.asyncio_default_fixture_loop_scope = "function"
+ini_options.minversion = "8.0"
+ini_options.addopts = [
   "--strict-config",
   "--strict-markers",
   "--doctest-modules",
   "--cov-config=pyproject.toml",
   "--ignore-glob=*/_meta.py",
 ]
-xfail_strict = true
-markers = [ "asyncio", "anyio" ]
-testpaths = [ "asyncify", "tests" ]
-filterwarnings = [ "error" ]
+ini_options.xfail_strict = true
+ini_options.markers = [ "asyncio", "anyio" ]
+ini_options.testpaths = [ "asyncify", "tests" ]
+ini_options.filterwarnings = [ "error" ]
 
-[tool.coverage.run]
-source = [ 'asyncify' ]
-branch = true
-context = '${CONTEXT}'
-omit = [ "**/__main__.py" ]
-
-[tool.coverage.report]
-precision = 2
-show_missing = true
-exclude_lines = [
-  'pragma: no cover',
-  'raise NotImplementedError',
-  'if TYPE_CHECKING:',
-  '@overload',
-  '\(Protocol\):$',
-  'class BaseAsync:',
-  'if 0:',
-  'if False:',
+[tool.coverage]
+paths.source = [ "asyncify/" ]
+report.precision = 2
+report.show_missing = true
+report.exclude_lines = [
+  "pragma: no cover",
+  "raise NotImplementedError",
+  "if TYPE_CHECKING:",
+  "@overload",
+  "\\(Protocol\\):$",
+  "class BaseAsync:",
+  "if 0:",
+  "if False:",
 ]
-
-[tool.coverage.paths]
-source = [ 'asyncify/' ]
-
-[tool]
+run.source = [ "asyncify" ]
+run.branch = true
+run.context = "${CONTEXT}"
+run.omit = [ "**/__main__.py" ]

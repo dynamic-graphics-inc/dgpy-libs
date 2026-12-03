@@ -8,7 +8,6 @@ version = "0.9.0"
 description = "Async file io"
 readme = "README.md"
 keywords = [ "aiopen", "anyio", "async", "dgpy", "fs" ]
-
 license = "MIT"
 authors = [ { name = "jesse", email = "jessekrubin@gmail.com" } ]
 requires-python = ">=3.11,<4.0"
@@ -23,72 +22,63 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Typing :: Typed",
 ]
-dependencies = [  ]
-
+dependencies = []
 optional-dependencies.test = [
   "anyio>=4.4",
   "pytest>=8.3.2",
   "pytest-asyncio>=1",
 ]
-repository = "https://github.com/dynamic-graphics-inc/dgpy-libs"
 homepage = "https://github.com/dynamic-graphics-inc/dgpy-libs/tree/main/libs/aiopen"
 packages = [ { include = "aiopen", from = "." } ]
+repository = "https://github.com/dynamic-graphics-inc/dgpy-libs"
 
 [dependency-groups]
 dev = [ "anyio>=4.4", "pytest-asyncio>=1", "pytest-cov>=6.1.1" ]
 
+[tool]
 [tool.hatch]
-[tool.hatch.metadata]
-allow-direct-references = true
-
-[tool.hatch.build.targets.wheel]
-packages = [ "src/aiopen" ]
-
-[tool.hatch.build.targets.sdist]
-include = [ "src", "pyproject.toml", "README.md", "LICENSE" ]
+build.targets.sdist.include = [ "src", "pyproject.toml", "README.md", "LICENSE" ]
+build.targets.wheel.packages = [ "src/aiopen" ]
+metadata.allow-direct-references = true
 
 [tool.ruff]
 # COVERAGE
 
 extend = "../../pyproject.toml"
 
-[tool.pytest.ini_options]
-asyncio_default_fixture_loop_scope = "function"
-minversion = "8.0"
-addopts = [
+[tool.pytest]
+ini_options.asyncio_default_fixture_loop_scope = "function"
+ini_options.minversion = "8.0"
+ini_options.addopts = [
   "--strict-config",
   "--strict-markers",
   "--doctest-modules",
   "--cov-config=pyproject.toml",
   "--ignore-glob=*/_meta.py",
 ]
-xfail_strict = true
-markers = [ "asyncio", "anyio", "version" ]
-testpaths = [ "aiopen", "tests" ]
-filterwarnings = [ "error" ]
+ini_options.xfail_strict = true
+ini_options.markers = [ "asyncio", "anyio", "version" ]
+ini_options.testpaths = [ "aiopen", "tests" ]
+ini_options.filterwarnings = [ "error" ]
 
-[tool.coverage.run]
-source = [ 'aiopen' ]
-branch = true
-context = '${CONTEXT}'
-omit = [ "**/__main__.py" ]
-
-[tool.coverage.report]
-precision = 2
-show_missing = true
-exclude_lines = [
-  'pragma: no cover',
-  'raise NotImplementedError',
-  'if TYPE_CHECKING:',
-  '@overload',
-  '\(Protocol\):$',
-  'if 0:',
-  'if False:',
-  'class AsyncBase:',
+[tool.coverage]
+paths.source = [ "aiopen/" ]
+report.precision = 2
+report.show_missing = true
+report.exclude_lines = [
+  "pragma: no cover",
+  "raise NotImplementedError",
+  "if TYPE_CHECKING:",
+  "@overload",
+  "\\(Protocol\\):$",
+  "if 0:",
+  "if False:",
+  "class AsyncBase:",
 ]
-
-[tool.coverage.paths]
-source = [ 'aiopen/' ]
+run.source = [ "aiopen" ]
+run.branch = true
+run.context = "${CONTEXT}"
+run.omit = [ "**/__main__.py" ]
 
 [tool.mypy]
 # --strict
@@ -106,6 +96,5 @@ warn_return_any = true
 ignore_missing_imports = true
 implicit_reexport = false
 strict_equality = true
-# --strict end
 
-[tool]
+# --strict end

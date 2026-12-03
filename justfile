@@ -67,6 +67,10 @@ fmt:
     uv run ruff check --select "I,RUF022" --show-fixes --fix --unsafe-fixes .
     uv run rumdl fmt .
 
+# format the justfile(s) (w/ just)
+fmt-justfile:
+    just --fmt --unstable
+
 # fmt pyproject.toml files
 pyproject-fmt:
     uvx pyproject-fmt --keep-full-version pyproject.toml libs/*/pyproject.toml
@@ -123,7 +127,3 @@ docs-build:
 # regenerate docs/notebooks/*.md from the .ipynb files
 docs-nb:
     bash scripts/mkreadnb.sh
-
-# format the justfile(s) (w/ just)
-fmt-justfile:
-    just --fmt --unstable
