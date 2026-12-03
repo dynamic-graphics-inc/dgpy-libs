@@ -54,7 +54,7 @@ dev = [
   "ruff==0.17.6",
   "rumdl==0.3.7",
   "tomli>=2.0.1",
-  "ty>=0.0.102",
+  "ty>=1.0.0",
 ]
 
 [tool.uv.build-backend]
