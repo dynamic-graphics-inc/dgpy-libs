@@ -29,7 +29,6 @@ dependencies = [
   "requires",
   "shellfish",
 ]
-
 optional-dependencies.docs = [
   "markdown>=3.6",
   "markdown-callouts>=0.4",
@@ -46,23 +45,30 @@ dev = [
   "ipython>=8.37.0",
   "mypy>=1.11.1",
   "orjson>=3.10.18",
+  "prek>=0.5.11",
   "pydantic>=2.11.5",
   "pyrefly>=1.1.1",
   "pytest-cov>=6.1.1",
   "rich>=13.9.3",
-  "prek>=0.5.11",
   "ruff==0.17.6",
   "rumdl==0.3.10",
   "tomli>=2.0.1",
   "ty>=1.1.0",
 ]
 
-[tool.uv.build-backend]
-module-name = "dgpydev"
-module-root = ""
-
-[tool.uv.workspace]
-members = [
+[tool.uv]
+sources.aiopen = { workspace = true }
+sources.asyncify = { workspace = true }
+sources.dgpylibs = { workspace = true }
+sources.dgpytest = { workspace = true }
+sources.fmts = { workspace = true }
+sources.h5 = { workspace = true }
+sources.jsonbourne = { workspace = true }
+sources.lager = { workspace = true }
+sources.listless = { workspace = true }
+sources.requires = { workspace = true }
+sources.shellfish = { workspace = true }
+workspace.members = [
   "libs/aiopen",
   "libs/asyncify",
   "libs/dgpylibs",
@@ -75,97 +81,82 @@ members = [
   "libs/requires",
   "libs/shellfish",
 ]
-
-[tool.uv.sources]
-aiopen = { workspace = true }
-asyncify = { workspace = true }
-dgpylibs = { workspace = true }
-dgpytest = { workspace = true }
-fmts = { workspace = true }
-h5 = { workspace = true }
-jsonbourne = { workspace = true }
-lager = { workspace = true }
-listless = { workspace = true }
-requires = { workspace = true }
-shellfish = { workspace = true }
+build-backend.module-name = "dgpydev"
+build-backend.module-root = ""
 
 [tool.ruff]
 target-version = "py311"
 line-length = 88
 preview = true
-
-[tool.ruff.lint]
-select = [
-  "ANN",    # annotations
-  "B",      # bugbear
-  "C4",     # comprehensions
-  "D",      # pydocstyle
-  "E",      # pyflakes errors
-  "EM102",  # f-string-in-exception
-  "EM103",  # dot-format-in-exception
-  "ERA001", # erradicate
-  "F",      # pyflakes warnings
-  "FA102",  # require `from __future__ import annotations`
-  "FBT",    # flake8-boolean-trap
-  "FLY",    # flynt
-  "G004",   # logging-f-string
-  "I",      # isort
+lint.select = [
+  "ANN",     # annotations
+  "B",       # bugbear
+  "C4",      # comprehensions
+  "D",       # pydocstyle
+  "E",       # pyflakes errors
+  "EM102",   # f-string-in-exception
+  "EM103",   # dot-format-in-exception
+  "ERA001",  # erradicate
+  "F",       # pyflakes warnings
+  "FA102",   # require `from __future__ import annotations`
+  "FBT",     # flake8-boolean-trap
+  "FLY",     # flynt
+  "G004",    # logging-f-string
+  "I",       # isort
   "ICN",
-  "PERF",   # perflint
-  "PGH",    # pygrep-hooks
-  "PIE",    # flake8-pie
-  "PLE",    # pylint errors
+  "PERF",    # perflint
+  "PGH",     # pygrep-hooks
+  "PIE",     # flake8-pie
+  "PLE",     # pylint errors
   "PLW1514", # unspecified-encoding
-  "PT",     # flake8-pytest-style
-  "PYI",    # flake8-pyi
-  "Q",      # flake8-quotes
-  "RET",    # flake8-return
-  "RUF",    # ruff
-  "SIM",    # flake8-simplify
-  "SLOT",   # flake8-slots
-  "T201",   # print
-  "TC",     # flake8-type-checking
-  "TID",    # flake8-tidy-imports
-  "UP",     # flake8-pyupgrade
-  "W",      # pyflakes warnings
-  "YTT",    # flake8-2020
+  "PT",      # flake8-pytest-style
+  "PYI",     # flake8-pyi
+  "Q",       # flake8-quotes
+  "RET",     # flake8-return
+  "RUF",     # ruff
+  "SIM",     # flake8-simplify
+  "SLOT",    # flake8-slots
+  "T201",    # print
+  "TC",      # flake8-type-checking
+  "TID",     # flake8-tidy-imports
+  "UP",      # flake8-pyupgrade
+  "W",       # pyflakes warnings
+  "YTT",     # flake8-2020
   # -- TODO --
   # "EM101",  # raw-string-in-exception
   # "N",
   # "PLW",
   # "PLR",
 ]
-ignore = [
+lint.ignore = [
   "ANN401", # use of Any
   "C417",   # super annoying
   "C901",   # too complex
-  "RUF052", # used-dummy-variable
-  "RUF105", # noqa-comments - FIX ONCE OUT OF PREVIEW?
-  "RUF201", # rule-codes-in-selectors - FIX ONCE OUT OF PREVIEW AS WELL
   # PYDOCSTYLE
-  "D100", # undocumented-public-module
-  "D101", # undocumented-public-class
-  "D102", # undocumented-public-method
-  "D103", # undocumented-public-function
-  "D104", # undocumented-public-package
-  "D105", # undocumented-magic-method
-  "D107", # undocumented-public-init
-  "D403", # first-line-capitalized
-  "D415", # first line should end with a period/exclamation point
-  "E501", # line too long,
+  "D100",   # undocumented-public-module
+  "D101",   # undocumented-public-class
+  "D102",   # undocumented-public-method
+  "D103",   # undocumented-public-function
+  "D104",   # undocumented-public-package
+  "D105",   # undocumented-magic-method
+  "D107",   # undocumented-public-init
+  "D403",   # first-line-capitalized
+  "D415",   # first line should end with a period/exclamation point
+  "E501",   # line too long,
   "FA",
   # PIE
   "PIE804", # unnecessary-dict-kwargs -- TODO: revisit?
+  "RUF052", # used-dummy-variable
+  "RUF105", # noqa-comments - FIX ONCE OUT OF PREVIEW?
+  "RUF201", # rule-codes-in-selectors - FIX ONCE OUT OF PREVIEW AS WELL
   "SIM105", # suppressible-exception
   "SIM115", # open-file-with-context-handler
   # PYUPGRADE
-  "UP009", # utf-8 encoding declaration (not needed b/c I am nostalgic)
-  "UP022", # must test shellfish first...
+  "UP009",  # utf-8 encoding declaration (not needed b/c I am nostalgic)
+  "UP022",  # must test shellfish first...
 ]
-
-[tool.ruff.lint.per-file-ignores]
-"**/conftest.py" = ["D"]
-"**/tests/*.py" = [
+lint.per-file-ignores."**/conftest.py" = [ "D" ]
+lint.per-file-ignores."**/tests/*.py" = [
   "ANN401", # use of Any
   "D1",
   "D100",   # missing docstring in public module
@@ -173,26 +164,23 @@ ignore = [
   "D103",   # missing docstring
   "S101",   # use of assert
 ]
-"*.ipynb" = ["ANN", "E741", "PERF", "F401", "F811", "F821", "RUF031", "T201"]
-"libs/jsonbourne/src/jsonbourne/trydantic.py" = [
+lint.per-file-ignores."*.ipynb" = [ "ANN", "E741", "F401", "F811", "F821", "PERF", "RUF031", "T201" ]
+lint.per-file-ignores."libs/jsonbourne/src/jsonbourne/trydantic.py" = [
   "I001", # isort something wrong with in try block import
 ]
-"libs/requires/tests/test_requires.py" = [
+lint.per-file-ignores."libs/requires/tests/test_requires.py" = [
   "F821", # undefined name; not valid for this test file
 ]
-"libs/requires/tests/test_requires_w_json_libs.py" = [
+lint.per-file-ignores."libs/requires/tests/test_requires_w_json_libs.py" = [
   "F821", # undefined name; not valid for this test file
 ]
-"libs/shellfish/tests/*" = [
+lint.per-file-ignores."libs/shellfish/tests/*" = [
   "D100", # missing docstring
 ]
-
-[tool.ruff.lint.flake8-errmsg]
-max-string-length = 20
-
-[tool.ruff.lint.isort]
-combine-as-imports = true
-known-first-party = [
+lint.flake8-boolean-trap.extend-allowed-calls = [ "pydantic.Field" ]
+lint.flake8-errmsg.max-string-length = 20
+lint.isort.combine-as-imports = true
+lint.isort.known-first-party = [
   "aiopen",
   "asyncify",
   "dgpylibs",
@@ -205,33 +193,18 @@ known-first-party = [
   "requires",
   "shellfish",
 ]
-lines-after-imports = -1
-lines-between-types = 1
+lint.isort.lines-after-imports = -1
+lint.isort.lines-between-types = 1
+lint.mccabe.max-complexity = 20
+lint.pydocstyle.convention = "google"
 
-[tool.ruff.lint.flake8-boolean-trap]
-extend-allowed-calls = ["pydantic.Field"]
-[tool.ruff.lint.mccabe]
-max-complexity = 20
-
-[tool.ruff.lint.pydocstyle]
-convention = "google"
-
-# REF: https://github.com/crate-ci/typos/blob/master/docs/reference.md
-# install typos: cargo install typos-cli
-
-[tool.typos.files]
-extend-exclude = [
-  "libs/shellfish/src/shellfish/fs/_async.py",
-  "_data/pypi-classifiers.json",
-]
-
-[tool.typos.default]
-extend-ignore-identifiers-re = [
-  "arange", # range list fn
+[tool.typos]
+default.extend-ignore-identifiers-re = [
+  "arange",  # range list fn
   "NdArray",
   "typ",
 ]
-extend-ignore-re = [
+default.extend-ignore-re = [
   # disable line with `# spellchecker:disable-line` or `// spellchecker:disable-line`
   "(?Rm)^.*(#|//)\\s*spellchecker:disable-line$",
   # ignore line with `# typos:ignore` or `// typos:ignore`
@@ -241,17 +214,19 @@ extend-ignore-re = [
   # ignore block with `# spellchecker:<on|off>` or `// spellchecker:<on|off>`
   "(?s)(#|//)\\s*spellchecker:off.*?\\n\\s*(#|//)\\s*spellchecker:on",
 ]
+default.extend-words.2nd = "2nd"
+default.extend-words.Opps = "Opps"  # PyPI classifier "Framework :: Opps"
+# REF: https://github.com/crate-ci/typos/blob/master/docs/reference.md
+# install typos: cargo install typos-cli
+files.extend-exclude = [
+  "libs/shellfish/src/shellfish/fs/_async.py",
+  "_data/pypi-classifiers.json",
+]
 
-[tool.typos.default.extend-identifiers]
-
-[tool.typos.default.extend-words]
-2nd = "2nd"
-Opps = "Opps" # PyPI classifier "Framework :: Opps"
-
-[tool.pytest.ini_options]
-asyncio_default_fixture_loop_scope = "function"
-minversion = "8.0"
-addopts = [
+[tool.pytest]
+ini_options.asyncio_default_fixture_loop_scope = "function"
+ini_options.minversion = "8.0"
+ini_options.addopts = [
   "-ra",
   "--strict-config",
   "--strict-markers",
@@ -262,7 +237,7 @@ addopts = [
 # exposes pre-existing failures (a broken `fmts.timestamp` doctest, and
 # `jsonbourne/fastapi.py` needing the optional `starlette` dep), so only
 # shellfish is corrected here; the rest are left for a follow-up.
-testpaths = [
+ini_options.testpaths = [
   "libs/src/aiopen",
   "libs/src/asyncify",
   "libs/src/dgpylibs",
@@ -276,12 +251,11 @@ testpaths = [
   "libs/shellfish/src/shellfish",
   "tests",
 ]
-
-xfail_strict = true
-filterwarnings = [
+ini_options.xfail_strict = true
+ini_options.filterwarnings = [
   "error",
 ]
-markers = [
+ini_options.markers = [
   "slow: marks tests as slow (deselect with '-m \"not slow\"')",
   "timeout",
   "skip: skip test",
@@ -290,6 +264,7 @@ markers = [
   "basic: basic tests",
   "version",
 ]
+
 # =============================================================================
 # /\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/\/
 # =============================================================================
@@ -303,7 +278,7 @@ markers = [
 plugins = [ "pydantic.mypy" ]
 python_version = "3.11"
 show_error_codes = true
-follow_imports = 'silent'
+follow_imports = "silent"
 disallow_any_generics = true
 disallow_subclassing_any = true
 disallow_untyped_calls = true
@@ -320,7 +295,11 @@ implicit_reexport = false
 strict = true
 strict_equality = true
 show_error_context = true
-enable_error_code = [ "ignore-without-code", "redundant-expr", "truthy-bool", ]
+enable_error_code = [
+  "ignore-without-code",
+  "redundant-expr",
+  "truthy-bool",
+]
 
 [[tool.mypy.overrides]]
 module = "tests.*"
@@ -335,36 +314,6 @@ disallow_untyped_defs = true
 module = "jsonbourne.fastapi"
 disallow_subclassing_any = false
 warn_unused_ignores = false
-
-[tool.ty.environment]
-python-version = "3.11"
-
-[tool.ty.src]
-include = [
-  "libs/aiopen/src",
-  "libs/asyncify/src",
-  "libs/dgpylibs/src",
-  "libs/dgpytest/src",
-  "libs/fmts/src",
-  "libs/h5/src",
-  "libs/jsonbourne/src",
-  "libs/lager/src",
-  "libs/listless/src",
-  "libs/requires/src",
-  "libs/shellfish/src",
-]
-
-[tool.ty.analysis]
-allowed-unresolved-imports = [ "httpx", "jsonc2json", "rapidjson", "starlette.**" ]
-
-# error on stale `# ty: ignore[...]` comments (ty is still a wip)
-[tool.ty.rules]
-unused-ignore-comment = "error"
-
-# jsonlib declares orjson/rapidjson as `None` when not imporable
-[[tool.ty.overrides]]
-include = [ "libs/jsonbourne/src/jsonbourne/jsonlib.py" ]
-rules = { missing-union-attribute = "ignore" }
 
 [tool.pyrefly]
 python-version = "3.11"
@@ -398,30 +347,41 @@ ignore-missing-imports = [
   "starlette",
   "starlette.*",
 ]
+sub-config = [ { matches = "libs/jsonbourne/src/jsonbourne/jsonlib.py", errors = { missing-attribute = false } } ]
 
-# jsonlib binds orjson/rapidjson to None when they are not installed and only
-# touches them behind availability checks
-[[tool.pyrefly.sub-config]]
-matches = "libs/jsonbourne/src/jsonbourne/jsonlib.py"
-errors = { missing-attribute = false }
+[tool.ty]
+analysis.allowed-unresolved-imports = [ "httpx", "jsonc2json", "rapidjson", "starlette.**" ]
+environment.python-version = "3.11"
+overrides = [
+  { include = [ "libs/jsonbourne/src/jsonbourne/jsonlib.py" ], rules = { missing-union-attribute = "ignore" } }
+]
+# error on stale `# ty: ignore[...]` comments (ty is still a wip)
+rules.unused-ignore-comment = "error"
+src.include = [
+  "libs/aiopen/src",
+  "libs/asyncify/src",
+  "libs/dgpylibs/src",
+  "libs/dgpytest/src",
+  "libs/fmts/src",
+  "libs/h5/src",
+  "libs/jsonbourne/src",
+  "libs/lager/src",
+  "libs/listless/src",
+  "libs/requires/src",
+  "libs/shellfish/src",
+]
 
 [tool.rumdl]
-include = ["docs/**/*.md", "README.md", "CHANGELOG.md", "libs/*/README.md"]
-exclude = ["docs/notebooks/**"]
-
-[tool.rumdl.per-file-ignores]
-"docs/libs/**/*.md" = ["MD033", "MD041"]
-"docs/index.md" = ["MD041"]
-"libs/*/README.md" = ["MD033", "MD041"]
-"README.md" = ["MD033", "MD041", "MD057"]
-"CHANGELOG.md" = ["MD024"]
-
-[tool.rumdl.MD013]
-reflow = true
-reflow-mode = "sentence-per-line"
-line-length = 0
-tables = false
-code-blocks = false
-
-[tool.rumdl.MD007]
-indent = 4
+include = [ "docs/**/*.md", "README.md", "CHANGELOG.md", "libs/*/README.md" ]
+exclude = [ "docs/notebooks/**" ]
+MD007.indent = 4
+MD013.reflow = true
+MD013.reflow-mode = "sentence-per-line"
+MD013.line-length = 0
+MD013.tables = false
+MD013.code-blocks = false
+per-file-ignores."docs/libs/**/*.md" = [ "MD033", "MD041" ]
+per-file-ignores."docs/index.md" = [ "MD041" ]
+per-file-ignores."libs/*/README.md" = [ "MD033", "MD041" ]
+per-file-ignores."README.md" = [ "MD033", "MD041", "MD057" ]
+per-file-ignores."CHANGELOG.md" = [ "MD024" ]

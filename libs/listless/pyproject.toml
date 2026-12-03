@@ -13,7 +13,6 @@ keywords = [
   "itertools",
   "typed",
 ]
-
 license = "MIT"
 authors = [
   { name = "jesse", email = "jesse@dgi.com" },
@@ -30,7 +29,7 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Typing :: Typed",
 ]
-dependencies = [  ]
+dependencies = []
 urls.homepage = "https://github.com/dynamic-graphics-inc/dgpy-libs/tree/main/libs/listless"
 urls.repository = "https://github.com/dynamic-graphics-inc/dgpy-libs"
 
@@ -39,57 +38,53 @@ dev = [
   "pytest>=8.4",
 ]
 
-[tool.hatch.build.targets.wheel]
-packages = [ "src/listless" ]
-
-[tool.hatch.build.targets.sdist]
-include = [
+[tool.hatch]
+build.targets.sdist.include = [
   "src",
   "pyproject.toml",
   "README.md",
   "LICENSE",
 ]
+build.targets.wheel.packages = [ "src/listless" ]
 
 [tool.ruff]
 extend = "../../pyproject.toml"
 
-[tool.pytest.ini_options]
-asyncio_default_fixture_loop_scope = "function"
-minversion = "8.0"
-addopts = [
+[tool.pytest]
+ini_options.asyncio_default_fixture_loop_scope = "function"
+ini_options.minversion = "8.0"
+ini_options.addopts = [
   "-ra",
   "--strict-config",
   "--strict-markers",
   "--doctest-modules",
   "--ignore-glob=*/_meta.py",
 ]
-xfail_strict = true
-markers = [
+ini_options.xfail_strict = true
+ini_options.markers = [
   "slow: marks tests as slow (deselect with '-m \"not slow\"')",
   "timeout",
 ]
-filterwarnings = [ "error" ]
+ini_options.filterwarnings = [ "error" ]
 
-[tool.coverage.run]
-branch = true
-source = [ 'listless' ]
-omit = [
-  '_meta.py',
-]
-
-[tool.coverage.report]
-precision = 2
-show_missing = true
+[tool.coverage]
+report.precision = 2
+report.show_missing = true
 # Regexes for lines to exclude from consideration
-exclude_lines = [
-  '@overload',
+report.exclude_lines = [
+  "@overload",
   # Re-enable the standard pragma (with extra strictness)
-  '# pragma: no cover\b',
+  "# pragma: no cover\\b",
   # Code for static type checkers
-  'if TYPE_CHECKING:',
+  "if TYPE_CHECKING:",
   # Scripts
-  'if __name__ == .__main__.:',
-  'if 0:',
-  'pragma: no cover',
-  'pragma: nocov',
+  "if __name__ == .__main__.:",
+  "if 0:",
+  "pragma: no cover",
+  "pragma: nocov",
+]
+run.branch = true
+run.source = [ "listless" ]
+run.omit = [
+  "_meta.py",
 ]

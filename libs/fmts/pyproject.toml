@@ -8,12 +8,11 @@ version = "0.4.1"
 description = "str transformation utils"
 readme = "README.md"
 keywords = [ "dgpy", "str", "typed", "utils", "vanilla" ]
+license = "MIT"
 authors = [
   { name = "jesse", email = "jessekrubin@gmail.com" },
 ]
 requires-python = ">=3.11,<4.0"
-
-license = "MIT"
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
@@ -25,46 +24,37 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Typing :: Typed",
 ]
-dependencies = [  ]
+dependencies = []
 urls.Homepage = "https://github.com/dynamic-graphics-inc/dgpy-libs/tree/main/libs/fmts"
 urls.Repository = "https://github.com/dynamic-graphics-inc/dgpy-libs"
 
 [tool.hatch]
-[tool.hatch.metadata]
-allow-direct-references = true
-
-[tool.hatch.build.targets.wheel]
-packages = [ "src/fmts" ]
-
-[tool.hatch.build.targets.sdist]
-include = [
+build.targets.sdist.include = [
   "src",
   "pyproject.toml",
   "README.md",
   "LICENSE",
 ]
+build.targets.wheel.packages = [ "src/fmts" ]
+metadata.allow-direct-references = true
 
 [tool.ruff]
 extend = "../../pyproject.toml"
 
-[tool.coverage.run]
-source = [ 'fmts' ]
-branch = true
-context = '${CONTEXT}'
-
-[tool.coverage.report]
-show_missing = true
-precision = 2
-omit = [  ]
-exclude_lines = [
-  'pragma: no cover',
-  'raise NotImplementedError',
-  'if TYPE_CHECKING:',
-  '@overload',
-  '\(Protocol\):$',
-  'if 0:',
-  'if False:',
+[tool.coverage]
+paths.source = [ "fmts/" ]
+report.show_missing = true
+report.precision = 2
+report.omit = []
+report.exclude_lines = [
+  "pragma: no cover",
+  "raise NotImplementedError",
+  "if TYPE_CHECKING:",
+  "@overload",
+  "\\(Protocol\\):$",
+  "if 0:",
+  "if False:",
 ]
-
-[tool.coverage.paths]
-source = [ 'fmts/' ]
+run.source = [ "fmts" ]
+run.branch = true
+run.context = "${CONTEXT}"

@@ -8,10 +8,9 @@ version = "0.20.1"
 description = "EZ-PZ logging based on loguru"
 readme = "README.md"
 keywords = [ "beer", "dgi", "dgpy", "logging", "loguru" ]
+license = "MIT"
 authors = [ { name = "jesse rubin", email = "jesse@dgi.com" } ]
 requires-python = ">=3.11,<4.0"
-
-license = "MIT"
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
@@ -32,34 +31,27 @@ dependencies = [
 dev = [ "typing-extensions>=4.5,<5; python_version<'3.11'" ]
 
 [tool.hatch]
-[tool.hatch.metadata]
-allow-direct-references = true
-
-[tool.hatch.build.targets.wheel]
-packages = [ "src/lager" ]
-
-[tool.hatch.build.targets.sdist]
-include = [ "src", "pyproject.toml", "README.md", "LICENSE" ]
+build.targets.sdist.include = [ "src", "pyproject.toml", "README.md", "LICENSE" ]
+build.targets.wheel.packages = [ "src/lager" ]
+metadata.allow-direct-references = true
 
 [tool.ruff]
 extend = "../../pyproject.toml"
 
-[tool.coverage.run]
-source = [ 'lager' ]
-branch = true
-context = '${CONTEXT}'
-omit = [ "**/__main__.py" ]
-
-[tool.coverage.report]
-precision = 2
-show_missing = true
-exclude_lines = [
-  'pragma: nocov',
-  'pragma: no cover',
-  'raise NotImplementedError',
-  'if TYPE_CHECKING:',
-  '@overload',
-  '\(Protocol\):$',
-  'if 0:',
-  'if False:',
+[tool.coverage]
+report.precision = 2
+report.show_missing = true
+report.exclude_lines = [
+  "pragma: nocov",
+  "pragma: no cover",
+  "raise NotImplementedError",
+  "if TYPE_CHECKING:",
+  "@overload",
+  "\\(Protocol\\):$",
+  "if 0:",
+  "if False:",
 ]
+run.source = [ "lager" ]
+run.branch = true
+run.context = "${CONTEXT}"
+run.omit = [ "**/__main__.py" ]

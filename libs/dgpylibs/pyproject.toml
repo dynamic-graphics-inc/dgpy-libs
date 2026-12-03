@@ -7,10 +7,9 @@ name = "dgpylibs"
 version = "0.2.0"
 description = "Dynamic Graphics Python libraries"
 keywords = [ "dgi", "dgpy", "python3", "typed" ]
+license = "MIT"
 authors = [ { name = "jessekrubin", email = "jesse@dgi.com" } ]
 requires-python = ">=3.11,<4.0"
-
-license = "MIT"
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
@@ -37,32 +36,26 @@ dependencies = [
 urls.Homepage = "https://github.com/dynamic-graphics-inc/dgpy-libs"
 urls.Repository = "https://github.com/dynamic-graphics-inc/dgpy-libs"
 
+[tool]
 [tool.hatch]
-[tool.hatch.metadata]
-allow-direct-references = true
-
-[tool.hatch.build.targets.wheel]
-packages = [ "src/dgpylibs" ]
-
-[tool.hatch.build.targets.sdist]
-include = [
+build.targets.sdist.include = [
   "src",
   "pyproject.toml",
   "README.md",
 ]
+build.targets.wheel.packages = [ "src/dgpylibs" ]
+metadata.allow-direct-references = true
 
-[tool.uv.sources]
-asyncify = { workspace = true }
-aiopen = { workspace = true }
-fmts = { workspace = true }
-h5 = { workspace = true }
-jsonbourne = { workspace = true }
-lager = { workspace = true }
-listless = { workspace = true }
-requires = { workspace = true }
-shellfish = { workspace = true }
+[tool.uv]
+sources.aiopen = { workspace = true }
+sources.asyncify = { workspace = true }
+sources.fmts = { workspace = true }
+sources.h5 = { workspace = true }
+sources.jsonbourne = { workspace = true }
+sources.lager = { workspace = true }
+sources.listless = { workspace = true }
+sources.requires = { workspace = true }
+sources.shellfish = { workspace = true }
 
 [tool.ruff]
 extend = "../../pyproject.toml"
-
-[tool]
