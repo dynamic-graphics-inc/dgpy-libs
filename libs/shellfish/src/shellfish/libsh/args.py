@@ -4,7 +4,7 @@ from __future__ import annotations
 from shlex import quote as _quote
 from typing import TYPE_CHECKING, AnyStr
 
-from listless import flatten_strings as _flatten_strings
+from shellfish._lib.iterables import flatten_strings as _flatten_strings
 
 if TYPE_CHECKING:
     from shellfish._types import PopenArgs
