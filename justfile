@@ -66,19 +66,21 @@ fmt:
     uv run ruff format
     uv run ruff check --select "I,RUF022" --show-fixes --fix --unsafe-fixes .
     uv run rumdl fmt .
+    just pyproject-fmt
 
 # format the justfile(s) (w/ just)
 fmt-justfile:
     just --fmt --unstable
 
 # fmt pyproject.toml files
-pyproject-fmt:
-    uvx pyproject-fmt --keep-full-version pyproject.toml libs/*/pyproject.toml
+pyproject-fmt *ARGS:
+    uv run pyproject-fmt --keep-full-version --max-supported-python 3.14 {{ ARGS }} pyproject.toml libs/*/pyproject.toml
 
 # format-check
 fmtc:
     uv run ruff format --check
     uv run ruff check --select "I" --show-fixes .
+    just pyproject-fmt --check
 
 # ruff lint
 ruff +ARGS=".":
