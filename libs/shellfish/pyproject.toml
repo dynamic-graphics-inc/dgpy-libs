@@ -36,23 +36,20 @@ dev = [
   "pytest-asyncio>=1",
 ]
 
-[tool]
 [tool.hatch]
+metadata.allow-direct-references = true
+build.targets.wheel.packages = [ "src/shellfish" ]
 build.targets.sdist.include = [
   "src",
   "pyproject.toml",
   "README.md",
   "LICENSE",
 ]
-build.targets.wheel.packages = [ "src/shellfish" ]
-metadata.allow-direct-references = true
 
 [tool.ruff]
 extend = "../../pyproject.toml"
 
 [tool.pytest]
-ini_options.asyncio_default_fixture_loop_scope = "function"
-ini_options.asyncio_mode = "auto"
 ini_options.minversion = "8.0"
 ini_options.addopts = [
   "--strict-config",
@@ -60,28 +57,32 @@ ini_options.addopts = [
   "--doctest-modules",
   "--ignore-glob=*/_meta.py",
 ]
-ini_options.xfail_strict = true
 ini_options.markers = [
-  "slow: marks tests as slow (deselect with '-m \"not slow\"')",
-  "timeout",
   "aio",
   "asyncio",
+  "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+  "timeout",
 ]
+ini_options.xfail_strict = true
 ini_options.filterwarnings = [ "error" ]
+ini_options.asyncio_default_fixture_loop_scope = "function"
+ini_options.asyncio_mode = "auto"
 
 [tool.coverage]
+run.source = [ "shellfish" ]
+run.omit = [ "**/__main__.py" ]
+run.context = "${CONTEXT}"
 report.precision = 2
-report.show_missing = true
 report.exclude_lines = [
-  "pragma: nocov",
-  "pragma: no cover",
-  "raise NotImplementedError",
-  "if TYPE_CHECKING:",
   "@overload",
   "\\(Protocol\\):$",
   "if 0:",
   "if False:",
+  "if TYPE_CHECKING:",
+  "pragma: no cover",
+  "pragma: nocov",
+  "raise NotImplementedError",
 ]
-run.source = [ "shellfish" ]
-run.context = "${CONTEXT}"
-run.omit = [ "**/__main__.py" ]
+report.show_missing = true
+
+[tool]

@@ -29,32 +29,32 @@ urls.Homepage = "https://github.com/dynamic-graphics-inc/dgpy-libs/tree/main/lib
 urls.Repository = "https://github.com/dynamic-graphics-inc/dgpy-libs"
 
 [tool.hatch]
+metadata.allow-direct-references = true
+build.targets.wheel.packages = [ "src/fmts" ]
 build.targets.sdist.include = [
   "src",
   "pyproject.toml",
   "README.md",
   "LICENSE",
 ]
-build.targets.wheel.packages = [ "src/fmts" ]
-metadata.allow-direct-references = true
 
 [tool.ruff]
 extend = "../../pyproject.toml"
 
 [tool.coverage]
+run.source = [ "fmts" ]
+run.branch = true
+run.context = "${CONTEXT}"
 paths.source = [ "fmts/" ]
-report.show_missing = true
 report.precision = 2
 report.omit = []
 report.exclude_lines = [
-  "pragma: no cover",
-  "raise NotImplementedError",
-  "if TYPE_CHECKING:",
   "@overload",
   "\\(Protocol\\):$",
   "if 0:",
   "if False:",
+  "if TYPE_CHECKING:",
+  "pragma: no cover",
+  "raise NotImplementedError",
 ]
-run.source = [ "fmts" ]
-run.branch = true
-run.context = "${CONTEXT}"
+report.show_missing = true

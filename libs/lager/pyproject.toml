@@ -31,27 +31,27 @@ dependencies = [
 dev = [ "typing-extensions>=4.5,<5; python_version<'3.11'" ]
 
 [tool.hatch]
-build.targets.sdist.include = [ "src", "pyproject.toml", "README.md", "LICENSE" ]
-build.targets.wheel.packages = [ "src/lager" ]
 metadata.allow-direct-references = true
+build.targets.wheel.packages = [ "src/lager" ]
+build.targets.sdist.include = [ "src", "pyproject.toml", "README.md", "LICENSE" ]
 
 [tool.ruff]
 extend = "../../pyproject.toml"
 
 [tool.coverage]
+run.source = [ "lager" ]
+run.omit = [ "**/__main__.py" ]
+run.branch = true
+run.context = "${CONTEXT}"
 report.precision = 2
-report.show_missing = true
 report.exclude_lines = [
-  "pragma: nocov",
-  "pragma: no cover",
-  "raise NotImplementedError",
-  "if TYPE_CHECKING:",
   "@overload",
   "\\(Protocol\\):$",
   "if 0:",
   "if False:",
+  "if TYPE_CHECKING:",
+  "pragma: no cover",
+  "pragma: nocov",
+  "raise NotImplementedError",
 ]
-run.source = [ "lager" ]
-run.branch = true
-run.context = "${CONTEXT}"
-run.omit = [ "**/__main__.py" ]
+report.show_missing = true

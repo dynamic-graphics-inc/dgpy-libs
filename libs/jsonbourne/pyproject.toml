@@ -47,14 +47,14 @@ dev = [
 ]
 
 [tool.hatch]
+metadata.allow-direct-references = true
+build.targets.wheel.packages = [ "src/david_webb.py", "src/JSON.py", "src/jsonbourne" ]
 build.targets.sdist.include = [
   "src",
   "pyproject.toml",
   "README.md",
   "LICENSE",
 ]
-build.targets.wheel.packages = [ "src/jsonbourne", "src/JSON.py", "src/david_webb.py" ]
-metadata.allow-direct-references = true
 
 [tool.uv]
 build-backend.module-name = "jsonbourne"
@@ -63,8 +63,11 @@ build-backend.module-name = "jsonbourne"
 extend = "../../pyproject.toml"
 
 [tool.pytest]
-ini_options.asyncio_default_fixture_loop_scope = "function"
 ini_options.minversion = "8.0"
+ini_options.testpaths = [
+  "jsonbourne",
+  "tests",
+]
 ini_options.addopts = [
   "-ra",
   "--strict-config",
@@ -73,42 +76,39 @@ ini_options.addopts = [
   "--doctest-ignore-import-errors",
   "--ignore-glob=*/_meta.py",
 ]
-ini_options.xfail_strict = true
 ini_options.markers = [
+  "aio: asyncio tests",
+  "anyio: anyio tests",
+  "attrs: attrs tests",
+  "basic: basic tests",
+  "jsonlibs: jsonlibs tests",
+  "optdeps: optional dependencies",
+  "orjson: orjson tests",
+  "pydantic: pydantic tests",
+  "rapidjson: rapidjson tests",
+  "skip: skip test",
   "slow: marks tests as slow (deselect with '-m \"not slow\"')",
   "timeout",
-  "skip: skip test",
-  "anyio: anyio tests",
-  "aio: asyncio tests",
-  "basic: basic tests",
   "version",
-  "orjson: orjson tests",
-  "rapidjson: rapidjson tests",
-  "pydantic: pydantic tests",
-  "attrs: attrs tests",
-  "optdeps: optional dependencies",
-  "jsonlibs: jsonlibs tests",
 ]
-ini_options.testpaths = [
-  "jsonbourne",
-  "tests",
-]
+ini_options.xfail_strict = true
 ini_options.filterwarnings = [ "error" ]
+ini_options.asyncio_default_fixture_loop_scope = "function"
 
 [tool.coverage]
+run.source = [ "jsonbourne" ]
+run.omit = [ "**/__main__.py" ]
+run.branch = true
+run.context = "${CONTEXT}"
 report.precision = 2
-report.show_missing = true
 report.exclude_lines = [
-  "pragma: nocov",
-  "pragma: no cover",
-  "raise NotImplementedError",
-  "if TYPE_CHECKING:",
   "@overload",
   "\\(Protocol\\):$",
   "if 0:",
   "if False:",
+  "if TYPE_CHECKING:",
+  "pragma: no cover",
+  "pragma: nocov",
+  "raise NotImplementedError",
 ]
-run.source = [ "jsonbourne" ]
-run.branch = true
-run.context = "${CONTEXT}"
-run.omit = [ "**/__main__.py" ]
+report.show_missing = true

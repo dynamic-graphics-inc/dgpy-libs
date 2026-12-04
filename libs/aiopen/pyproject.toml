@@ -35,52 +35,17 @@ repository = "https://github.com/dynamic-graphics-inc/dgpy-libs"
 [dependency-groups]
 dev = [ "anyio>=4.4", "pytest-asyncio>=1", "pytest-cov>=6.1.1" ]
 
-[tool]
 [tool.hatch]
-build.targets.sdist.include = [ "src", "pyproject.toml", "README.md", "LICENSE" ]
-build.targets.wheel.packages = [ "src/aiopen" ]
 metadata.allow-direct-references = true
+build.targets.wheel.packages = [ "src/aiopen" ]
+build.targets.sdist.include = [ "src", "pyproject.toml", "README.md", "LICENSE" ]
 
 [tool.ruff]
 # COVERAGE
-
 extend = "../../pyproject.toml"
 
-[tool.pytest]
-ini_options.asyncio_default_fixture_loop_scope = "function"
-ini_options.minversion = "8.0"
-ini_options.addopts = [
-  "--strict-config",
-  "--strict-markers",
-  "--doctest-modules",
-  "--cov-config=pyproject.toml",
-  "--ignore-glob=*/_meta.py",
-]
-ini_options.xfail_strict = true
-ini_options.markers = [ "asyncio", "anyio", "version" ]
-ini_options.testpaths = [ "aiopen", "tests" ]
-ini_options.filterwarnings = [ "error" ]
-
-[tool.coverage]
-paths.source = [ "aiopen/" ]
-report.precision = 2
-report.show_missing = true
-report.exclude_lines = [
-  "pragma: no cover",
-  "raise NotImplementedError",
-  "if TYPE_CHECKING:",
-  "@overload",
-  "\\(Protocol\\):$",
-  "if 0:",
-  "if False:",
-  "class AsyncBase:",
-]
-run.source = [ "aiopen" ]
-run.branch = true
-run.context = "${CONTEXT}"
-run.omit = [ "**/__main__.py" ]
-
 [tool.mypy]
+ignore_missing_imports = true
 # --strict
 disallow_any_generics = false
 disallow_subclassing_any = true
@@ -89,12 +54,47 @@ disallow_untyped_defs = true
 disallow_incomplete_defs = true
 check_untyped_defs = true
 disallow_untyped_decorators = true
-no_implicit_optional = true
 warn_redundant_casts = true
 warn_unused_ignores = false
 warn_return_any = true
-ignore_missing_imports = true
 implicit_reexport = false
 strict_equality = true
+no_implicit_optional = true
+
+[tool.pytest]
+ini_options.minversion = "8.0"
+ini_options.testpaths = [ "aiopen", "tests" ]
+ini_options.addopts = [
+  "--strict-config",
+  "--strict-markers",
+  "--doctest-modules",
+  "--cov-config=pyproject.toml",
+  "--ignore-glob=*/_meta.py",
+]
+ini_options.markers = [ "anyio", "asyncio", "version" ]
+ini_options.xfail_strict = true
+ini_options.filterwarnings = [ "error" ]
+ini_options.asyncio_default_fixture_loop_scope = "function"
+
+[tool.coverage]
+run.source = [ "aiopen" ]
+run.omit = [ "**/__main__.py" ]
+run.branch = true
+run.context = "${CONTEXT}"
+paths.source = [ "aiopen/" ]
+report.precision = 2
+report.exclude_lines = [
+  "@overload",
+  "\\(Protocol\\):$",
+  "class AsyncBase:",
+  "if 0:",
+  "if False:",
+  "if TYPE_CHECKING:",
+  "pragma: no cover",
+  "raise NotImplementedError",
+]
+report.show_missing = true
+
+[tool]
 
 # --strict end
