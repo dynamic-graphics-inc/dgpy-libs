@@ -39,19 +39,18 @@ dev = [
 ]
 
 [tool.hatch]
+build.targets.wheel.packages = [ "src/listless" ]
 build.targets.sdist.include = [
   "src",
   "pyproject.toml",
   "README.md",
   "LICENSE",
 ]
-build.targets.wheel.packages = [ "src/listless" ]
 
 [tool.ruff]
 extend = "../../pyproject.toml"
 
 [tool.pytest]
-ini_options.asyncio_default_fixture_loop_scope = "function"
 ini_options.minversion = "8.0"
 ini_options.addopts = [
   "-ra",
@@ -60,31 +59,32 @@ ini_options.addopts = [
   "--doctest-modules",
   "--ignore-glob=*/_meta.py",
 ]
-ini_options.xfail_strict = true
 ini_options.markers = [
   "slow: marks tests as slow (deselect with '-m \"not slow\"')",
   "timeout",
 ]
+ini_options.xfail_strict = true
 ini_options.filterwarnings = [ "error" ]
+ini_options.asyncio_default_fixture_loop_scope = "function"
 
 [tool.coverage]
-report.precision = 2
-report.show_missing = true
-# Regexes for lines to exclude from consideration
-report.exclude_lines = [
-  "@overload",
-  # Re-enable the standard pragma (with extra strictness)
-  "# pragma: no cover\\b",
-  # Code for static type checkers
-  "if TYPE_CHECKING:",
-  # Scripts
-  "if __name__ == .__main__.:",
-  "if 0:",
-  "pragma: no cover",
-  "pragma: nocov",
-]
-run.branch = true
 run.source = [ "listless" ]
 run.omit = [
   "_meta.py",
 ]
+run.branch = true
+report.precision = 2
+# Regexes for lines to exclude from consideration
+report.exclude_lines = [
+  # Re-enable the standard pragma (with extra strictness)
+  "# pragma: no cover\\b",
+  "@overload",
+  # Scripts
+  "if __name__ == .__main__.:",
+  "if 0:",
+  # Code for static type checkers
+  "if TYPE_CHECKING:",
+  "pragma: no cover",
+  "pragma: nocov",
+]
+report.show_missing = true

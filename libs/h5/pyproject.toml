@@ -47,42 +47,42 @@ dev = [
 ]
 
 [tool.hatch]
+metadata.allow-direct-references = true
+build.targets.wheel.packages = [ "src/h5" ]
 build.targets.sdist.include = [
   "src",
   "pyproject.toml",
   "README.md",
   "LICENSE",
 ]
-build.targets.wheel.packages = [ "src/h5" ]
-metadata.allow-direct-references = true
 
 [tool.ruff]
 extend = "../../pyproject.toml"
 
 [tool.pytest]
-ini_options.asyncio_default_fixture_loop_scope = "function"
-ini_options.markers = [ "version" ]
 # add cov to pytest args
 ini_options.addopts = [ "--cov=h5", "--cov-fail-under=75" ]
+ini_options.markers = [ "version" ]
 ini_options.filterwarnings = [ "error" ]
+ini_options.asyncio_default_fixture_loop_scope = "function"
 
 [tool.coverage]
-paths.source = [ "src/h5" ]
-report.show_missing = true
-report.precision = 2
-report.omit = [ "*/legacy.py" ]
-report.exclude_lines = [
-  "pragma: no cover",
-  "pragma: nocov",
-  "raise NotImplementedError",
-  "if TYPE_CHECKING:",
-  "@overload",
-  "\\(Protocol\\):$",
-  "class BaseAsync:",
-  "if 0:",
-  "if False:",
-  'if __name__ == "__main__":',
-]
 run.source = [ "h5" ]
 run.branch = true
 run.context = "${CONTEXT}"
+paths.source = [ "src/h5" ]
+report.precision = 2
+report.omit = [ "*/legacy.py" ]
+report.exclude_lines = [
+  "@overload",
+  "\\(Protocol\\):$",
+  "class BaseAsync:",
+  'if __name__ == "__main__":',
+  "if 0:",
+  "if False:",
+  "if TYPE_CHECKING:",
+  "pragma: no cover",
+  "pragma: nocov",
+  "raise NotImplementedError",
+]
+report.show_missing = true

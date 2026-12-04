@@ -31,23 +31,22 @@ dev = [
   "pytest-asyncio>=1",
 ]
 
-[tool]
 [tool.hatch]
+metadata.allow-direct-references = true
+build.targets.wheel.packages = [ "src/asyncify" ]
 build.targets.sdist.include = [
   "src",
   "pyproject.toml",
   "README.md",
   "LICENSE",
 ]
-build.targets.wheel.packages = [ "src/asyncify" ]
-metadata.allow-direct-references = true
 
 [tool.ruff]
 extend = "../../pyproject.toml"
 
 [tool.pytest]
-ini_options.asyncio_default_fixture_loop_scope = "function"
 ini_options.minversion = "8.0"
+ini_options.testpaths = [ "asyncify", "tests" ]
 ini_options.addopts = [
   "--strict-config",
   "--strict-markers",
@@ -55,26 +54,28 @@ ini_options.addopts = [
   "--cov-config=pyproject.toml",
   "--ignore-glob=*/_meta.py",
 ]
+ini_options.markers = [ "anyio", "asyncio" ]
 ini_options.xfail_strict = true
-ini_options.markers = [ "asyncio", "anyio" ]
-ini_options.testpaths = [ "asyncify", "tests" ]
 ini_options.filterwarnings = [ "error" ]
+ini_options.asyncio_default_fixture_loop_scope = "function"
 
 [tool.coverage]
+run.source = [ "asyncify" ]
+run.omit = [ "**/__main__.py" ]
+run.branch = true
+run.context = "${CONTEXT}"
 paths.source = [ "asyncify/" ]
 report.precision = 2
-report.show_missing = true
 report.exclude_lines = [
-  "pragma: no cover",
-  "raise NotImplementedError",
-  "if TYPE_CHECKING:",
   "@overload",
   "\\(Protocol\\):$",
   "class BaseAsync:",
   "if 0:",
   "if False:",
+  "if TYPE_CHECKING:",
+  "pragma: no cover",
+  "raise NotImplementedError",
 ]
-run.source = [ "asyncify" ]
-run.branch = true
-run.context = "${CONTEXT}"
-run.omit = [ "**/__main__.py" ]
+report.show_missing = true
+
+[tool]
