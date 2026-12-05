@@ -4,10 +4,10 @@ requires = [ "uv-build>=0.8,<0.14" ]
 
 [project]
 name = "shellfish"
-version = "0.8.1"
+version = "0.9.0"
 description = "shellfish ~ shell & file-system utils"
 readme = "README.md"
-keywords = [ "dgpy", "filesystem", "fs", "shell", "typed" ]
+keywords = [ "dgpy", "filesystem", "fs", "json", "shell", "typed" ]
 license = "MIT"
 authors = [ { name = "jesse", email = "jesse@dgi.com" } ]
 requires-python = ">=3.11,<4.0"
@@ -25,13 +25,16 @@ classifiers = [
 dependencies = [
   "aiopen>=0.9",
   "asyncify>=0.13",
-  "jsonbourne>=0.32",
   "pydantic>=2.0.3",
+]
+optional-dependencies.orjson = [
+  "orjson>=3.10.7",
 ]
 
 [dependency-groups]
 dev = [
   "anyio>=4.9",
+  "orjson>=3.10.18",
   "pytest>=8.4",
   "pytest-asyncio>=1",
 ]
@@ -64,7 +67,10 @@ ini_options.markers = [
   "timeout",
 ]
 ini_options.xfail_strict = true
-ini_options.filterwarnings = [ "error" ]
+ini_options.filterwarnings = [
+  "error",
+  "ignore:shellfish.libhash is deprecated:DeprecationWarning",
+]
 ini_options.asyncio_default_fixture_loop_scope = "function"
 ini_options.asyncio_mode = "auto"
 

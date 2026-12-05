@@ -10,9 +10,9 @@ from os import fspath as _fspath
 from typing import TYPE_CHECKING, Any
 
 from aiopen import aiopen
-from jsonbourne import JSON
 from shellfish import aios
 from shellfish._internal import deprecated_alias
+from shellfish._lib import jsonlib
 
 if TYPE_CHECKING:
     from shellfish._types import FsPath
@@ -488,7 +488,7 @@ async def read_json_async(filepath: FsPath) -> Any:
 
         >>> data = {'a': 1, 'b': 2, 'c': 3}
         >>> data = list(data.items())
-        >>> data  # has tuples, but will be saved as strings
+        >>> data  # has tuples, which are saved as lists
         [('a', 1), ('b', 2), ('c', 3)]
         >>> fspath = "rjson_async_list.doctest.json"
         >>> run(write_json_async(fspath, data))
@@ -500,7 +500,7 @@ async def read_json_async(filepath: FsPath) -> Any:
 
     """
     json_string = await read_bytes_async(filepath)
-    return JSON.loads(json_string)
+    return jsonlib.loads(json_string)
 
 
 async def write_json_async(
@@ -511,24 +511,29 @@ async def write_json_async(
     pretty: bool = False,
     sort_keys: bool = False,
     append_newline: bool = False,
+    numpy: bool = False,
     default: Callable[[Any], Any] | None = None,
     append: bool = False,
     chmod: int | None = None,
-    **kwargs: Any,
 ) -> int:
     """Save/Write json-serial-ize-able data to a fspath
 
     Args:
         filepath: fspath to write to
         data (Any): json-serial-ize-able data
-        fmt (bool): Indented (2 spaces) or minify data (default=False)
-        pretty (bool): Indented (2 spaces) or minify data (default=False)
-        sort_keys (bool): Sort the data keys if the data is a dictionary.
-        append_newline (bool): Sort the data keys if the data is a dictionary.
-        default: default function hook
+        fmt (bool): Indent with 2 spaces; minified if False (default=False)
+        pretty (bool): Same as `fmt` (default=False)
+        sort_keys (bool): Sort dictionary keys (default=False)
+        append_newline (bool): Append a newline to the end of the file
+            (default=False)
+        numpy (bool): Encode numpy arrays/scalars; without it numpy values
+            raise TypeError. With orjson installed, non-contiguous arrays and
+            unsupported dtypes still raise (default=False)
+        default: Fallback encoder for objects json cannot serialize; replaces
+            the built-in one, which handles pydantic models, sets, bytes and
+            paths (and dataclasses, dates/times and uuids without orjson)
         append (bool): Append to the fspath if True; default is False
         chmod (Optional[int]): chmod the fspath if not None
-        **kwargs: Additional keyword arguments to pass to jsonbourne.JSON.dump
 
     Returns:
         int: Number of bytes written
@@ -553,7 +558,7 @@ async def write_json_async(
 
         >>> data = {'a': 1, 'b': 2, 'c': 3}
         >>> data = list(data.items())
-        >>> data  # has tuples, but will be saved as strings
+        >>> data  # has tuples, which are saved as lists
         [('a', 1), ('b', 2), ('c', 3)]
         >>> fspath = "wjson_async_list.doctest.json"
         >>> run(write_json_async(fspath, data))
@@ -566,14 +571,14 @@ async def write_json_async(
     """
     return await write_bytes_async(
         filepath=filepath,
-        bites=JSON.dumpb(
+        bites=jsonlib.dumpb(
             data=data,
             fmt=fmt,
             pretty=pretty,
             append_newline=append_newline,
+            numpy=numpy,
             default=default,
             sort_keys=sort_keys,
-            **kwargs,
         ),
         append=append,
         chmod=chmod,

@@ -11,8 +11,8 @@ from typing import TYPE_CHECKING, Any, Self, TypedDict
 
 from pydantic import AliasChoices, Field
 
-from jsonbourne import JSON
 from shellfish import fs
+from shellfish._lib import jsonlib
 from shellfish._pydantic import _ShellfishBaseModel
 
 if TYPE_CHECKING:
@@ -439,13 +439,10 @@ class Done(_ShellfishBaseModel):
         self.write_stderr(filepath, append=True)
         return self
 
-    def json_parse_stdout(
-        self, *, jsonc: bool = False, jsonl: bool = False, ndjson: bool = False
-    ) -> Any:
+    def json_parse_stdout(self, *, jsonl: bool = False, ndjson: bool = False) -> Any:
         """Return json parsed stdout
 
         Args:
-            jsonc: Parse stdout as jsonc (json with comments)
             jsonl: Parse stdout as jsonl (json-lines)
             ndjson: Parse stdout as ndjson (newline delimited json)
 
@@ -453,15 +450,12 @@ class Done(_ShellfishBaseModel):
             The parsed stdout
 
         """
-        return JSON.loads(self.stdout, jsonc=jsonc, jsonl=jsonl, ndjson=ndjson)
+        return jsonlib.loads(self.stdout, jsonl=jsonl, ndjson=ndjson)
 
-    def json_parse_stderr(
-        self, *, jsonc: bool = False, jsonl: bool = False, ndjson: bool = False
-    ) -> Any:
+    def json_parse_stderr(self, *, jsonl: bool = False, ndjson: bool = False) -> Any:
         """Return json parsed stderr
 
         Args:
-            jsonc: Parse stderr as jsonc (json with comments)
             jsonl: Parse stderr as jsonl (json-lines)
             ndjson: Parse stderr as ndjson (newline delimited json)
 
@@ -469,13 +463,12 @@ class Done(_ShellfishBaseModel):
             The parsed stderr
 
         """
-        return JSON.loads(self.stderr, jsonc=jsonc, jsonl=jsonl, ndjson=ndjson)
+        return jsonlib.loads(self.stderr, jsonl=jsonl, ndjson=ndjson)
 
     def json_parse(
         self,
         *,
         stderr: bool = False,
-        jsonc: bool = False,
         jsonl: bool = False,
         ndjson: bool = False,
     ) -> Any:
@@ -483,7 +476,6 @@ class Done(_ShellfishBaseModel):
 
         Args:
             stderr: Parse stderr instead of stdout
-            jsonc: Parse as jsonc (json with comments)
             jsonl: Parse as jsonl (json-lines)
             ndjson: Parse as ndjson (newline delimited json)
 
@@ -492,16 +484,15 @@ class Done(_ShellfishBaseModel):
 
         """
         return (
-            self.json_parse_stdout(jsonc=jsonc, jsonl=jsonl, ndjson=ndjson)
+            self.json_parse_stdout(jsonl=jsonl, ndjson=ndjson)
             if not stderr
-            else self.json_parse_stderr(jsonc=jsonc, jsonl=jsonl, ndjson=ndjson)
+            else self.json_parse_stderr(jsonl=jsonl, ndjson=ndjson)
         )
 
     def parse_json(
         self,
         *,
         stderr: bool = False,
-        jsonc: bool = False,
         jsonl: bool = False,
         ndjson: bool = False,
     ) -> Any:
@@ -511,7 +502,6 @@ class Done(_ShellfishBaseModel):
 
         Args:
             stderr: Parse stderr instead of stdout
-            jsonc: Parse as jsonc (json with comments)
             jsonl: Parse as jsonl (json-lines)
             ndjson: Parse as ndjson (newline delimited json)
 
@@ -519,7 +509,7 @@ class Done(_ShellfishBaseModel):
             The parsed stdout, or the parsed stderr if `stderr` is True
 
         """
-        return self.json_parse(stderr=stderr, jsonc=jsonc, jsonl=jsonl, ndjson=ndjson)
+        return self.json_parse(stderr=stderr, jsonl=jsonl, ndjson=ndjson)
 
     def grep(self, string: str) -> list[str]:
         """Return lines in stdout that contain the given string

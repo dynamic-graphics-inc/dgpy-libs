@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 2026-12-04
+
+- `shellfish`
+    - v0.9.0
+    - No longer depends on `jsonbourne`: new minimal `shellfish.JSON` with `dumps`, `dumpb`, `loads` and `JSONDecodeError`, taking the same arguments as `jsonbourne.JSON` (no extra `**kwargs`), plus `numpy=True` on `dumps`/`dumpb` to encode numpy arrays/scalars (opt-in on both implementations: without it numpy values raise `TypeError`); the implementation is private (`shellfish._lib.jsonlib`)
+    - Uses `orjson` when installed (new `shellfish[orjson]` extra), else stdlib `json`; each has its own fallback encoder (pydantic models via `model_dump()`, sets, bytes, paths; stdlib also dataclasses, dates/times, `UUID`) so both give the same output, except NaN/infinity (`null` with orjson); `__json_interface__` and `to_dict()` are no longer used; `python-rapidjson` is no longer used and `jsonc` (json with comments) parsing is gone, including from `Done.json_parse*`
+    - `write_json`/`write_json_async` take `numpy` (same opt-in) and no longer take `**kwargs` (they were passed on to `jsonbourne`)
+    - `shellfish.libhash` is deprecated (warns on import) and will be removed in the next minor release
+
 ## 2026-12-03
 
 - `shellfish`
