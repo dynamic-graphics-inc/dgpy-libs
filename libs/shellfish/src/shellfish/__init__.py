@@ -6,8 +6,14 @@ from __future__ import annotations
 from os import path as path
 
 from asyncify import aiorun as aiorun
-from shellfish import dotenv as dotenv, fs as fs, process as process, sh as sh
+from shellfish import (
+    dotenv as dotenv,
+    fs as fs,
+    process as process,
+    sh as sh,
+)
 from shellfish.__about__ import __version__ as __version__
+from shellfish._lib import jsonlib as JSON
 from shellfish._types import (
     STDIN as STDIN,
     STDIO as STDIO,
@@ -210,6 +216,7 @@ from shellfish.stdio import Stdio as Stdio
 ps = process  # noqa: RUF067
 
 __all__ = (
+    "JSON",
     "LIN",
     "WIN",
     "Done",

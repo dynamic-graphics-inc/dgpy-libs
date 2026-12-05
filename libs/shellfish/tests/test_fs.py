@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from os import makedirs, path
 
-from jsonbourne.trydantic import dataclass
 from shellfish import fs
 from shellfish.fs import touch
 

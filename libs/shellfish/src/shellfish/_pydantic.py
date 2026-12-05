@@ -7,7 +7,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-__all__ = ("_ShellfishBaseModel", "shellfish_base_model_config")
+__all__ = ("_ShellfishBaseModel", "is_pydantic_model", "shellfish_base_model_config")
 
 shellfish_base_model_config: ConfigDict = {
     "extra": "forbid",
@@ -26,3 +26,8 @@ class _ShellfishBaseModel(BaseModel):
             exclude_unset=True,
             exclude_defaults=True,
         )
+
+
+def is_pydantic_model(obj: Any) -> bool:
+    """Return True if obj is a pydantic model instance"""
+    return isinstance(obj, BaseModel)
