@@ -33,10 +33,10 @@ from typing import (
     cast,
 )
 
-from jsonbourne import JSON
 from shellfish import const
 from shellfish.__about__ import __version__
 from shellfish._internal import deprecated_alias
+from shellfish._lib import jsonlib
 from shellfish._lib.iterables import exhaust
 from shellfish._types import FsPath, SymlinkType
 from shellfish.fs._async import (
@@ -1191,24 +1191,30 @@ def write_json(
     pretty: bool = False,
     sort_keys: bool = False,
     append_newline: bool = False,
+    numpy: bool = False,
     default: Callable[[Any], Any] | None = None,
     chmod: int | None = None,
     append: bool = False,
-    **kwargs: Any,
 ) -> int:
     """Save/Write json-serial-ize-able data to a fspath
 
     Args:
         filepath: fspath to write to
         data (Any): json-serial-ize-able data
-        fmt (bool): Indented (2 spaces) or minify data (default=False)
-        pretty (bool): Indented (2 spaces) or minify data (default=False)
-        sort_keys (bool): Sort the data keys if the data is a dictionary.
+        fmt (bool): Indent with 2 spaces; minified if False (default=False)
+        pretty (bool): Same as `fmt` (default=False)
+        sort_keys (bool): Sort dictionary keys (default=False)
         append_newline (bool): Append a newline to the end of the file
-        default: default function hook
+            (default=False)
+        numpy (bool): Encode numpy arrays/scalars; without it numpy values
+            raise TypeError. With orjson installed, non-contiguous arrays and
+            unsupported dtypes still raise (default=False)
+        default: Fallback encoder for objects json cannot serialize; replaces
+            the built-in one, which handles pydantic models, sets, bytes and
+            paths (and dataclasses, dates/times and uuids without orjson)
         chmod (Optional[int]): Optional chmod to set on file
         append (bool): Append to the file if True, overwrite otherwise; default
-        **kwargs: Additional keyword arguments to pass to jsonbourne.JSON.dumpb
+            is False
 
     Returns:
         int: Number of bytes written
@@ -1232,7 +1238,7 @@ def write_json(
 
         >>> data = {'a': 1, 'b': 2, 'c': 3}
         >>> data = list(data.items())
-        >>> data  # has tuples, but will be saved as strings
+        >>> data  # has tuples, which are saved as lists
         [('a', 1), ('b', 2), ('c', 3)]
         >>> fspath = "rjson_dict.doctest.json"
         >>> write_json(fspath, data)
@@ -1245,14 +1251,14 @@ def write_json(
     """
     return write_bytes(
         filepath=filepath,
-        bites=JSON.dumpb(
+        bites=jsonlib.dumpb(
             data=data,
             fmt=fmt,
             pretty=pretty,
             append_newline=append_newline,
+            numpy=numpy,
             default=default,
             sort_keys=sort_keys,
-            **kwargs,
         ),
         chmod=chmod,
         append=append,
@@ -1287,7 +1293,7 @@ def read_json(filepath: FsPath) -> Any:
 
         >>> data = {'a': 1, 'b': 2, 'c': 3}
         >>> data = list(data.items())
-        >>> data  # has tuples, but will be saved as strings
+        >>> data  # has tuples, which are saved as lists
         [('a', 1), ('b', 2), ('c', 3)]
         >>> fspath = "rjson_dict.doctest.json"
         >>> write_json(fspath, data)
@@ -1297,7 +1303,7 @@ def read_json(filepath: FsPath) -> Any:
         >>> os.remove(fspath)
 
     """
-    return JSON.loads(read_bytes(filepath=filepath))
+    return jsonlib.loads(read_bytes(filepath=filepath))
 
 
 def extension(fspath: str, *, period: bool = False) -> str:

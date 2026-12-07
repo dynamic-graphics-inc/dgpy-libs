@@ -9,14 +9,31 @@ import pytest
 
 import shellfish
 
-from shellfish import _types as shellfish_types, aios, dotenv, fs, process, sh
+from shellfish import (
+    _types as shellfish_types,
+    aios,
+    dotenv,
+    fs,
+    process,
+    sh,
+)
 from shellfish.aios import _path as aiospath
 from shellfish.fs import _async as fs_async, promises as fsp
 
 if TYPE_CHECKING:
     from types import ModuleType
 
-modules = [shellfish, fs, sh, dotenv, process, fsp, aiospath, aios, fs_async]
+modules = [
+    shellfish,
+    fs,
+    sh,
+    dotenv,
+    process,
+    fsp,
+    aiospath,
+    aios,
+    fs_async,
+]
 
 
 def _test_module_members_missing_from_all(mod: ModuleType) -> None:

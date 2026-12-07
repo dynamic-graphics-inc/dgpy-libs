@@ -6,7 +6,12 @@ from __future__ import annotations
 from os import path as path
 
 from asyncify import aiorun as aiorun
-from shellfish import dotenv as dotenv, fs as fs, process as process, sh as sh
+from shellfish import (
+    dotenv as dotenv,
+    fs as fs,
+    process as process,
+    sh as sh,
+)
 from shellfish.__about__ import __version__ as __version__
 from shellfish._types import (
     STDIN as STDIN,

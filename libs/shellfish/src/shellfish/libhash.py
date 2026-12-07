@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import warnings
+
 from dataclasses import dataclass
 from hashlib import blake2b, blake2s, md5, sha1, sha224, sha256, sha384, sha512
 from typing import TYPE_CHECKING, Union
@@ -9,6 +11,13 @@ if TYPE_CHECKING:
     from hashlib import _Hash
 
 __all__ = ("hash_bytes_gen", "string2hasher")
+
+warnings.warn(
+    "shellfish.libhash is deprecated and will be removed in the next minor"
+    " release; use hashlib directly",
+    DeprecationWarning,
+    stacklevel=2,
+)
 
 _HASHERS: dict[str, Callable[[], _Hash]] = {  # ty: ignore[invalid-assignment]
     "blake2b": blake2b,  # type: ignore[dict-item]
