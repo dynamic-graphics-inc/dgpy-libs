@@ -2,8 +2,9 @@
 r"""Minimal json `dumps`/`dumpb`/`loads` ~ NOT PUBLIC API
 
 This file is kept identical in shellfish (`shellfish/_lib/jsonlib.py`) and
-dgpy (`dgpy/_jsonlib.py`): change one, copy it to the other. It imports only
-the stdlib, pydantic and (optional) orjson.
+dgpy (`dgpy/_lib/jsonlib.py`), except for dgpy's license header: change one,
+copy it to the other. It imports only the stdlib, pydantic and (optional)
+orjson.
 
 `dumps`/`dumpb`/`loads` use orjson if it is installed and stdlib json
 otherwise. Each has its own fallback encoder (`_orjson_default` /
@@ -22,11 +23,11 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import typing as t
 
 from datetime import date, time
 from json import JSONDecodeError
 from pathlib import PurePath
-from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -38,7 +39,7 @@ try:
 except ImportError:  # pragma: no cover
     _HAS_ORJSON = False
 
-if TYPE_CHECKING:
+if t.TYPE_CHECKING:
     from collections.abc import Callable
 
 __all__ = ("JSONDecodeError", "dumpb", "dumps", "loads")
@@ -49,11 +50,11 @@ __all__ = ("JSONDecodeError", "dumpb", "dumps", "loads")
 # =============================================================================
 
 
-def _orjson_loads(string: bytes | str) -> Any:
+def _orjson_loads(string: bytes | str) -> t.Any:
     return orjson.loads(string)
 
 
-def _orjson_default(obj: Any) -> Any:
+def _orjson_default(obj: t.Any) -> t.Any:
     """Fallback encoder for what orjson does not serialize itself
 
     orjson handles dataclasses, datetime/date/time and uuid natively, and
@@ -72,14 +73,14 @@ def _orjson_default(obj: Any) -> Any:
 
 
 def _orjson_dumpb(
-    data: Any,
+    data: t.Any,
     *,
     fmt: bool = False,
     pretty: bool = False,
     sort_keys: bool = False,
     append_newline: bool = False,
     numpy: bool = False,
-    default: Callable[[Any], Any] | None = None,
+    default: Callable[[t.Any], t.Any] | None = None,
 ) -> bytes:
     """Return the json bytes for `data`
 
@@ -117,14 +118,14 @@ def _orjson_dumpb(
 
 
 def _orjson_dumps(
-    data: Any,
+    data: t.Any,
     *,
     fmt: bool = False,
     pretty: bool = False,
     sort_keys: bool = False,
     append_newline: bool = False,
     numpy: bool = False,
-    default: Callable[[Any], Any] | None = None,
+    default: Callable[[t.Any], t.Any] | None = None,
 ) -> str:
     """Return the json string for `data`
 
@@ -165,11 +166,11 @@ def _orjson_dumps(
 # =============================================================================
 
 
-def _stdlib_loads(string: bytes | str) -> Any:
+def _stdlib_loads(string: bytes | str) -> t.Any:
     return json.loads(string)
 
 
-def _stdlib_default(obj: Any) -> Any:
+def _stdlib_default(obj: t.Any) -> t.Any:
     """Fallback encoder: what `_orjson_default` handles + what orjson does natively
 
     numpy is handled only with `numpy=True` (see `_stdlib_default_numpy`).
@@ -190,7 +191,7 @@ def _stdlib_default(obj: Any) -> Any:
     raise TypeError(_emsg)
 
 
-def _stdlib_default_numpy(obj: Any) -> Any:
+def _stdlib_default_numpy(obj: t.Any) -> t.Any:
     """`_stdlib_default` + numpy arrays/scalars (via `.tolist()`)"""
     import numpy as np
 
@@ -204,14 +205,14 @@ _SEPARATORS_FMT = (",", ": ")
 
 
 def _stdlib_dumps(
-    data: Any,
+    data: t.Any,
     *,
     fmt: bool = False,
     pretty: bool = False,
     sort_keys: bool = False,
     append_newline: bool = False,
     numpy: bool = False,
-    default: Callable[[Any], Any] | None = None,
+    default: Callable[[t.Any], t.Any] | None = None,
 ) -> str:
     """Return the json string for `data`
 
@@ -247,14 +248,14 @@ def _stdlib_dumps(
 
 
 def _stdlib_dumpb(
-    data: Any,
+    data: t.Any,
     *,
     fmt: bool = False,
     pretty: bool = False,
     sort_keys: bool = False,
     append_newline: bool = False,
     numpy: bool = False,
-    default: Callable[[Any], Any] | None = None,
+    default: Callable[[t.Any], t.Any] | None = None,
 ) -> bytes:
     """Return the json bytes for `data`
 
@@ -303,7 +304,7 @@ else:  # pragma: no cover
     _loads = _stdlib_loads
 
 
-def loads(string: bytes | str, *, jsonl: bool = False, ndjson: bool = False) -> Any:
+def loads(string: bytes | str, *, jsonl: bool = False, ndjson: bool = False) -> t.Any:
     """Parse a json string/bytes
 
     Args:
