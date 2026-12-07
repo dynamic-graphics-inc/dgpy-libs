@@ -15,8 +15,7 @@ import pytest
 
 from pydantic import BaseModel
 
-from shellfish import JSON
-from shellfish._lib import json_stdlib
+from shellfish._lib import jsonlib
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -42,10 +41,10 @@ class _Impl(NamedTuple):
 )
 def impl(request: pytest.FixtureRequest) -> _Impl:
     if request.param == "orjson":
-        from shellfish._lib import json_orjson
-
-        return _Impl(json_orjson.dumps, json_orjson.dumpb, json_orjson.loads)
-    return _Impl(json_stdlib.dumps, json_stdlib.dumpb, json_stdlib.loads)
+        return _Impl(
+            jsonlib._orjson_dumps, jsonlib._orjson_dumpb, jsonlib._orjson_loads
+        )
+    return _Impl(jsonlib._stdlib_dumps, jsonlib._stdlib_dumpb, jsonlib._stdlib_loads)
 
 
 @dataclasses.dataclass
@@ -66,11 +65,11 @@ class _Outer(BaseModel):
 
 def test_public_api_uses_orjson_if_installed() -> None:
     if _HAS_ORJSON:
-        from shellfish._lib import json_orjson
-
-        assert JSON.dumps is json_orjson.dumps
+        assert jsonlib.dumps is jsonlib._orjson_dumps
+        assert jsonlib.dumpb is jsonlib._orjson_dumpb
     else:
-        assert JSON.dumps is json_stdlib.dumps
+        assert jsonlib.dumps is jsonlib._stdlib_dumps
+        assert jsonlib.dumpb is jsonlib._stdlib_dumpb
 
 
 def test_dumps(impl: _Impl) -> None:
@@ -144,20 +143,18 @@ def test_numpy(impl: _Impl) -> None:
 
 def test_nan() -> None:
     """The one known difference between the implementations"""
-    assert math.isnan(json_stdlib.loads(json_stdlib.dumps(float("nan"))))
+    assert math.isnan(jsonlib._stdlib_loads(jsonlib._stdlib_dumps(float("nan"))))
     if _HAS_ORJSON:
-        from shellfish._lib import json_orjson
-
-        assert json_orjson.dumps(float("nan")) == "null"
+        assert jsonlib._orjson_dumps(float("nan")) == "null"
 
 
 def test_loads() -> None:
-    assert JSON.loads('{"a": 1}') == {"a": 1}
-    assert JSON.loads(b'{"a": 1}') == {"a": 1}
-    assert JSON.loads('{"a": 1}\n\n{"a": 2}\n', jsonl=True) == [{"a": 1}, {"a": 2}]
-    assert JSON.loads(b'{"a": 1}\n{"a": 2}', ndjson=True) == [{"a": 1}, {"a": 2}]
-    with pytest.raises(JSON.JSONDecodeError):
-        JSON.loads("{not json")
+    assert jsonlib.loads('{"a": 1}') == {"a": 1}
+    assert jsonlib.loads(b'{"a": 1}') == {"a": 1}
+    assert jsonlib.loads('{"a": 1}\n\n{"a": 2}\n', jsonl=True) == [{"a": 1}, {"a": 2}]
+    assert jsonlib.loads(b'{"a": 1}\n{"a": 2}', ndjson=True) == [{"a": 1}, {"a": 2}]
+    with pytest.raises(jsonlib.JSONDecodeError):
+        jsonlib.loads("{not json")
 
 
 async def test_write_json_numpy(tmp_path: Path) -> None:

@@ -13,7 +13,6 @@ from shellfish import (
     sh as sh,
 )
 from shellfish.__about__ import __version__ as __version__
-from shellfish._lib import jsonlib as JSON
 from shellfish._types import (
     STDIN as STDIN,
     STDIO as STDIO,
@@ -216,7 +215,6 @@ from shellfish.stdio import Stdio as Stdio
 ps = process  # noqa: RUF067
 
 __all__ = (
-    "JSON",
     "LIN",
     "WIN",
     "Done",
