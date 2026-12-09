@@ -41,7 +41,6 @@ __all__ = (
     "GroupLikeInfo",
     "H5Mixin",
     "T_GroupInfo",
-    "_TTypedDict",
     "h5py_obj_info",
     "info",
 )
@@ -102,7 +101,6 @@ class FileInfoDumpDict(TypedDict):
 
 
 H5TypedDict: TypeAlias = DatasetInfoDict | GroupInfoDict | FileInfoDict
-_TTypedDict = TypeVar("_TTypedDict", bound=H5TypedDict)
 
 
 class H5ABC(ABC):
