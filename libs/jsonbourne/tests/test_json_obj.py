@@ -507,7 +507,7 @@ def test_lookup_ops() -> None:
     data = {
         "key": "value",
         "list": [1, 2, 3, 4, 5],
-        "dt": dt.datetime(1970, 1, 1, 0, 0, 0, 1),
+        "dt": dt.datetime(1970, 1, 1, 0, 0, 0, 1),  # ruff: ignore[call-datetime-without-tzinfo]
         "sub": {
             "b": 3,
             "key": "val",

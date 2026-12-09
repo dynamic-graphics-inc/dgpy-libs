@@ -91,10 +91,11 @@ line-length = 88
 preview = true
 lint.select = [
   "ANN",     # annotations
-  "B",       # bugbear
+  "B",       # bugbear'
   "BLE",
   "C4",      # comprehensions
   "D",       # pydocstyle
+  "DTZ",
   "E",       # pyflakes errors
   "EM102",   # f-string-in-exception
   "EM103",   # dot-format-in-exception
