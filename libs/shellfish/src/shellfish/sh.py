@@ -452,20 +452,13 @@ def decode_stdio_bytes(stdio_bytes: str | bytes, *, lf: bool = True) -> str:
     """
     if isinstance(stdio_bytes, str):
         return stdio_bytes
-    if lf:
-        return decode_stdio_bytes(stdio_bytes, lf=False).replace("\r\n", "\n")
-    try:
-        return str(stdio_bytes.decode())
-    except AttributeError:
+    if not isinstance(stdio_bytes, bytes | bytearray):
         return ""
-    except Exception:
-        ...
-
     try:
-        return str(stdio_bytes.decode("utf-8"))
+        text = stdio_bytes.decode("utf-8")
     except UnicodeDecodeError:
-        ...
-    return str(stdio_bytes.decode("latin-1"))
+        text = stdio_bytes.decode("latin-1")
+    return text.replace("\r\n", "\n") if lf else text
 
 
 def pstdout(proc: CompletedProcess[AnyStr]) -> str:

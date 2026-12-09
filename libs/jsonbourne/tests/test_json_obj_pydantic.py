@@ -45,7 +45,7 @@ try:
 
         model_config = _model_config
 
-except Exception:
+except ImportError:
     ...
 
 

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from contextlib import suppress
 from os import makedirs, path, symlink, unlink
 from typing import TYPE_CHECKING
 
@@ -403,22 +404,20 @@ class WIN(OsFsAbc):  # pragma: nocov
         """Check for valid symbolic link to specified target file"""
         link = str(link)
         target = str(target)
+        if not path.exists(target):
+            return False
         try:
-            assert path.exists(target)
             makedirs(path.split(link)[0], exist_ok=True)
-            return True
-        except Exception:
-            ...
-        return False
+        except OSError:
+            return False
+        return True
 
     @staticmethod
     def _check_link_target_dirs(link: str, target: str) -> bool:
         """Check for valid symbolic link to specified target directory"""
         link = str(link)
         target = str(target)
-        try:
-            assert path.isdir(target)
-            makedirs(path.split(link)[0], exist_ok=True)
-        except Exception:
-            ...
+        if path.isdir(target):
+            with suppress(OSError):
+                makedirs(path.split(link)[0], exist_ok=True)
         return True

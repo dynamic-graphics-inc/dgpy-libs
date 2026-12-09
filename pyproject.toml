@@ -92,6 +92,7 @@ preview = true
 lint.select = [
   "ANN",     # annotations
   "B",       # bugbear
+  "BLE",
   "C4",      # comprehensions
   "D",       # pydocstyle
   "E",       # pyflakes errors
