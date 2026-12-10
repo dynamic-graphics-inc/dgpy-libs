@@ -55,7 +55,7 @@ class Point3dJsonInterfaceProperty(NamedTuple):
 D = {
     "key": "value",
     "list": [1, 2, 3, 4, 5],
-    "dt": dt.datetime(1970, 1, 1, 0, 0, 0, 1),
+    "dt": dt.datetime(1970, 1, 1, 0, 0, 0, 1),  # ruff: ignore[call-datetime-without-tzinfo]
     "sub": {
         "b": 3,
         "key": "val",
@@ -174,7 +174,7 @@ def test_dump_numpy_array_dumps(jsonlib: JsonLibABC) -> None:
 
 def test_datetime_dumps(jsonlib: JsonLibABC) -> None:
     data = {
-        "dt": dt.datetime(1970, 1, 1, 0, 0, 0, 1),
+        "dt": dt.datetime(1970, 1, 1, 0, 0, 0, 1),  # ruff: ignore[call-datetime-without-tzinfo]
     }
     json_strings = [
         jsonlib.dumps(data),
@@ -243,7 +243,7 @@ def test_dump_numpy_array_dumpb(jsonlib: JsonLibABC) -> None:
 
 def test_datetime_dumpb(jsonlib: JsonLibABC) -> None:
     data = {
-        "dt": dt.datetime(1970, 1, 1, 0, 0, 0, 1),
+        "dt": dt.datetime(1970, 1, 1, 0, 0, 0, 1),  # ruff: ignore[call-datetime-without-tzinfo]
     }
 
     json_bytes = [

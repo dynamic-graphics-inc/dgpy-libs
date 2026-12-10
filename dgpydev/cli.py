@@ -282,7 +282,7 @@ class Change:
     lib: str
     version: str
     msg: str
-    timestamp: dt.datetime = dt.datetime.now()
+    timestamp: dt.datetime = dt.datetime.now(tz=dt.UTC)
 
     def __json__(self) -> Any:
         return {
@@ -317,7 +317,7 @@ class Change:
 
 
 class Changelog(JsonBaseModel):
-    updated: dt.datetime = dt.datetime.now()
+    updated: dt.datetime = dt.datetime.now(tz=dt.UTC)
     changes: list[Change]
 
     def most_recent_change(self) -> Change:
@@ -331,7 +331,7 @@ class Changelog(JsonBaseModel):
             most_recent_change = self.most_recent_change()
             return most_recent_change.timestamp
         except ValueError:
-            return dt.datetime.now()
+            return dt.datetime.now(tz=dt.UTC)
 
     def check_similar_changes(self) -> None:
         unique_changes_ignoring_timestamp = set(
@@ -379,13 +379,13 @@ def change(
         console.log(f"Creating {changelog_json_filepath}")
         sh.write_json(
             changelog_json_filepath,
-            {"changes": [], "updated": dt.datetime.now().isoformat()},
+            {"changes": [], "updated": dt.datetime.now(tz=dt.UTC).isoformat()},
         )
     # load changelog.json
     changelog_json = changelog_json_filepath.read_text()
     changelog = Changelog.from_json(changelog_json)
 
-    isots = dt.datetime.now().isoformat()
+    isots = dt.datetime.now(tz=dt.UTC).isoformat()
     change = Change(lib=lib, version=lib_version(lib), msg=msg, timestamp=isots)
     changelog.changes.append(change)
 

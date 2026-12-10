@@ -92,7 +92,7 @@ def test_default_encoder(impl: _Impl) -> None:
         "path": Path("a"),
         "uuid": uid,
         "date": date(2026, 12, 4),
-        "datetime": datetime(2026, 12, 4, 1, 2, 3),
+        "datetime": datetime(2026, 12, 4, 1, 2, 3),  # ruff: ignore[call-datetime-without-tzinfo]
         "set": {1},
         "bytes": b"abc",
         "dataclass": _Point(1, 2),

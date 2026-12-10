@@ -1419,11 +1419,11 @@ def timestamp(ts: float | datetime | None = None) -> str:
         True
 
     """
-    if isinstance(ts, float):
-        return datetime.fromtimestamp(ts).strftime("%Y%m%d-%H%M%S")
     if isinstance(ts, datetime):
         return ts.strftime("%Y%m%d-%H%M%S")
-    return datetime.now().strftime("%Y%m%d-%H%M%S")
+    if isinstance(ts, int | float):
+        return datetime.fromtimestamp(ts).astimezone().strftime("%Y%m%d-%H%M%S")
+    return datetime.now().astimezone().strftime("%Y%m%d-%H%M%S")
 
 
 def long_timestamp_string(timestamp_sec: float) -> str:

@@ -1118,7 +1118,7 @@ def jsonify(value: Any) -> Any:
         try:
             data = jsonlib.loads(value)
             return jsonify(data)
-        except Exception:
+        except ValueError:  # each json lib's JSONDecodeError is a ValueError
             ...
 
     return value
