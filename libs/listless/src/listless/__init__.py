@@ -16,10 +16,8 @@ from collections.abc import (
     Iterator,
     Sequence,
 )
-from functools import reduce
 from itertools import chain, count, islice, tee, zip_longest
 from math import prod
-from operator import iconcat
 from typing import (
     Any,
     TypeAlias,
@@ -497,7 +495,7 @@ def flatten(*args: _T | Iterable[_T]) -> Iterable[_T]:
     )
 
 
-def flatten_seq(*args: _T | Sequence[_T], anystr: bool = False) -> Iterable[_T]:
+def flatten_seq(*args: _T | Sequence[_T], anystr: bool = False) -> list[_T]:
     """Flatten possibly nested iterables of sequences to a flat list
 
     Examples:
@@ -507,16 +505,7 @@ def flatten_seq(*args: _T | Sequence[_T], anystr: bool = False) -> Iterable[_T]:
         ['cmd', 'uno', 'dos', 'tres', '4444', 'five']
 
     """
-    return list(
-        reduce(
-            iconcat,
-            [
-                flatten_seq(*arg) if isinstance(arg, list | tuple) else (arg,)
-                for arg in args
-            ],
-            [],
-        )
-    )
+    return list(flatten(*args))
 
 
 def flatten_strings(
