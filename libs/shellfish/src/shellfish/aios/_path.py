@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from os import path
 
-from asyncify.core import asyncify
+from shellfish._lib.asyncify import asyncify
 
 __all__ = (
     "exists",

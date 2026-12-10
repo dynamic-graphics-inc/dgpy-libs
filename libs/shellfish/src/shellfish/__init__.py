@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from os import path as path
 
-from asyncify import aiorun as aiorun
 from shellfish import (
     dotenv as dotenv,
     fs as fs,
@@ -235,7 +234,6 @@ __all__ = (
     "SymlinkType",
     "TimeoutExpired",
     "__version__",
-    "aiorun",
     "basename",
     "cd",
     "chmod",

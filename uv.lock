@@ -2187,8 +2187,6 @@ name = "shellfish"
 version = "0.9.0"
 source = { editable = "libs/shellfish" }
 dependencies = [
-    { name = "aiopen" },
-    { name = "asyncify" },
     { name = "pydantic" },
 ]
 
@@ -2207,8 +2205,6 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "aiopen", editable = "libs/aiopen" },
-    { name = "asyncify", editable = "libs/asyncify" },
     { name = "orjson", marker = "extra == 'orjson'", specifier = ">=3.10.7" },
     { name = "pydantic", specifier = ">=2.0.3" },
 ]

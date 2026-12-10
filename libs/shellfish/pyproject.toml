@@ -23,8 +23,6 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = [
-  "aiopen>=0.9",
-  "asyncify>=0.13",
   "pydantic>=2.0.3",
 ]
 optional-dependencies.orjson = [
