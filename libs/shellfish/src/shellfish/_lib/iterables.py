@@ -3,16 +3,17 @@
 
 from __future__ import annotations
 
-from collections import deque
-from typing import TYPE_CHECKING, Any, TypeVar, cast
+import typing as t
 
-if TYPE_CHECKING:
+from collections import deque
+
+if t.TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
-_T = TypeVar("_T")
+_T = t.TypeVar("_T")
 
 
-def flatten(*args: _T | Iterable[_T]) -> Iterator[_T]:
+def flatten(*args: _T | list[_T] | tuple[_T, ...]) -> Iterator[_T]:
     """Flatten nested lists and tuples to one flat iterator
 
     Examples:
@@ -28,10 +29,10 @@ def flatten(*args: _T | Iterable[_T]) -> Iterator[_T]:
         if isinstance(arg, list | tuple):
             yield from flatten(*arg)
         else:
-            yield cast("_T", arg)
+            yield arg
 
 
-def flatten_strings(*args: Any) -> Iterator[str]:
+def flatten_strings(*args: t.Any) -> Iterator[str]:
     """Flatten nested lists and tuples to one iterator of strings
 
     Examples:
@@ -44,7 +45,7 @@ def flatten_strings(*args: Any) -> Iterator[str]:
     return (str(arg) for arg in flatten(*args))
 
 
-def exhaust(iterable: Iterable[Any]) -> None:
+def exhaust(iterable: Iterable[t.Any]) -> None:
     """Consume an iterable and discard its values
 
     Examples:

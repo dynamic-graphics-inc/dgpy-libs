@@ -11,7 +11,6 @@ from collections.abc import (
     AsyncIterable,
     AsyncIterator,
     Callable,
-    Collection,
     Iterable,
     Iterator,
     Sequence,
@@ -106,7 +105,7 @@ def aiterable(it: Iterable[_T] | AsyncIterable[_T]) -> AsyncIterator[_T]:
 iter_async = aiterable
 
 
-def pairs(it: Iterable[_T]) -> Iterable[tuple[_T, _T]]:
+def pairs(it: Iterable[_T]) -> Iterator[tuple[_T, _T]]:
     """Yield pairs of adjacent elements
 
     Examples:
@@ -124,12 +123,12 @@ def pairs(it: Iterable[_T]) -> Iterable[tuple[_T, _T]]:
 
 
 def partition(
-    it: Sequence[_T],
+    it: Iterable[_T],
     n: int,
     *,
     pad: bool = False,
     padval: Any = None,
-) -> Iterable[Sequence[_T]]:
+) -> Iterator[tuple[_T, ...]]:
     """Partition an iterable into chunks of size n
 
     Args:
@@ -192,7 +191,7 @@ def partition(
     return zip(*args, strict=False)
 
 
-def nyield(it: Sequence[_T], n: int) -> Iterable[_T]:
+def nyield(it: Iterable[_T], n: int) -> Iterator[_T]:
     """Yield the first n items of an iterable
 
     Examples:
@@ -255,35 +254,29 @@ def is_sequence(seq: Any) -> bool:
     return is_subscriptable(seq)
 
 
-def chunkseq(it: Sequence[_T], n: int) -> Iterable[Sequence[_T]]:
+def chunkseq(it: Sequence[_T], n: int) -> Iterator[Sequence[_T]]:
     """Yield chunks of size n from a Sequence"""
     return (it[i : i + n] for i in range(0, len(it), n))
 
 
-def chunkstr(string: str, n: int) -> Iterable[str]:
+def chunkstr(string: str, n: int) -> Iterator[str]:
     """Yield chunks of size n from a string"""
     return (string[i : i + n] for i in range(0, len(string), n))
 
 
 @overload
-def chunks(it: str, chunk_size: int) -> Iterable[str]: ...
+def chunks(it: str, chunk_size: int) -> Iterator[str]: ...
 
 
 @overload
-def chunks(it: list[_T], chunk_size: int) -> Iterable[list[_T]]: ...
+def chunks(it: list[_T], chunk_size: int) -> Iterator[list[_T]]: ...
 
 
 @overload
-def chunks(it: Sequence[_T], chunk_size: int) -> Iterable[Sequence[_T]]: ...
+def chunks(it: Iterable[_T], chunk_size: int) -> Iterator[Sequence[_T]]: ...
 
 
-@overload
-def chunks(it: Collection[_T], chunk_size: int) -> Iterable[Collection[_T]]: ...
-
-
-def chunks(
-    it: Sequence[_T] | Collection[_T], chunk_size: int
-) -> Iterable[Sequence[_T] | Collection[_T] | str]:
+def chunks(it: Iterable[_T], chunk_size: int) -> Iterator[Sequence[_T] | str]:
     """Yield chunks of something slice-able with length <= chunk_size
 
     Args:
@@ -291,7 +284,7 @@ def chunks(
         chunk_size (int): Size of the chunks
 
     Returns:
-        Iterable of the chunks
+        Iterator of the chunks
 
     Examples:
         >>> list(chunks([1, 2, 3, 4, 5, 6], 3))
@@ -309,22 +302,38 @@ def chunks(
         >>> list(chunks((el for el in range(10)), 4))
         [(0, 1, 2, 3), (4, 5, 6, 7), (8, 9)]
 
+        A collection that is not a sequence (for example a set) gives tuples
+
+        >>> list(chunks({1, 2, 3, 4, 5}, 2))
+        [(1, 2), (3, 4), (5,)]
+
     """
     if isinstance(it, str):
         yield from chunkstr(it, chunk_size)
     elif isinstance(it, list | tuple) or is_sequence(it):
         yield from chunkseq(cast("Sequence[_T]", it), chunk_size)
     else:
+        iterator = iter(it)  # one iterator: islice on a set starts again each time
         while True:
-            _chunk = tuple(islice(it, chunk_size))
+            _chunk = tuple(islice(iterator, chunk_size))
             if not _chunk:
                 break
             yield _chunk
 
 
-def chunk(
-    it: Sequence[_T] | Collection[_T], n: int
-) -> Iterable[Sequence[_T] | Collection[_T] | str]:
+@overload
+def chunk(it: str, n: int) -> Iterator[str]: ...
+
+
+@overload
+def chunk(it: list[_T], n: int) -> Iterator[list[_T]]: ...
+
+
+@overload
+def chunk(it: Iterable[_T], n: int) -> Iterator[Sequence[_T]]: ...
+
+
+def chunk(it: Iterable[_T], n: int) -> Iterator[Sequence[_T] | str]:
     """Yield chunks of size n from an iterable/sequence/collection
 
     Examples:
@@ -390,14 +399,16 @@ def xmap(
     return exhaust(map(func, it), maxlen=maxlen)
 
 
-def filter_none(it: Iterable[_T | None]) -> Iterable[_T]:
-    """Filter `None` values from an iterable
+def filter_none(it: Iterable[_T | None]) -> Iterator[_T]:
+    """Filter `None` and all other falsy values from an iterable
+
+    Use `filter_is_none` to remove only `None`.
 
     Args:
         it: Iterable possibly containing None values
 
     Returns:
-        filter object with None values excluded
+        filter object with the falsy values excluded
 
     Examples:
         >>> list(filter_none([1, 2, None, 3, 4, None, 5, "a_string???"]))
@@ -452,7 +463,7 @@ def filter_none(it: Iterable[_T | None]) -> Iterable[_T]:
     return filter(None, it)
 
 
-def filter_is_none(it: Iterable[_T | None]) -> Iterable[_T]:
+def filter_is_none(it: Iterable[_T | None]) -> Iterator[_T]:
     """Filter values that `is None`; checkout filter_none for false-y filtering
 
     Args:
@@ -472,7 +483,7 @@ def filter_is_none(it: Iterable[_T | None]) -> Iterable[_T]:
     return (x for x in it if x is not None)
 
 
-def flatten(*args: _T | Iterable[_T]) -> Iterable[_T]:
+def flatten(*args: _T | list[_T] | tuple[_T, ...]) -> Iterator[_T]:
     """Flatten possibly nested iterables of sequences to a flat list
 
     Examples:
@@ -485,17 +496,16 @@ def flatten(*args: _T | Iterable[_T]) -> Iterable[_T]:
 
     """
     return cast(
-        "Iterable[_T]",
-        chain(
-            *(
-                flatten(*arg) if isinstance(arg, list | tuple) else (arg,)
-                for arg in args
-            )
+        "Iterator[_T]",
+        chain.from_iterable(
+            flatten(*arg) if isinstance(arg, list | tuple) else (arg,) for arg in args
         ),
     )
 
 
-def flatten_seq(*args: _T | Sequence[_T], anystr: bool = False) -> list[_T]:
+def flatten_seq(
+    *args: _T | list[_T] | tuple[_T, ...], anystr: bool = False
+) -> list[_T]:
     """Flatten possibly nested iterables of sequences to a flat list
 
     Examples:
@@ -510,7 +520,7 @@ def flatten_seq(*args: _T | Sequence[_T], anystr: bool = False) -> list[_T]:
 
 def flatten_strings(
     *args: Any | Iterable[Any],
-) -> Iterable[str]:
+) -> Iterator[str]:
     """Flatten possibly nested iterables of sequences to a list of strings
 
     Examples:
@@ -580,7 +590,7 @@ def it_product(it: Iterable[int | float]) -> int | float:
 
 def spliterable(
     it: Iterable[_T], fn: Callable[[_T], bool]
-) -> tuple[Iterable[_T], Iterable[_T]]:
+) -> tuple[Iterator[_T], Iterator[_T]]:
     """1 generator + True/False-function => 2 generators (True-gen, False-gen)
 
     Args:
@@ -603,7 +613,7 @@ def spliterable(
     return (i for p, i in _true_gen if p), (i for p, i in _false_gen if not p)
 
 
-def unique_gen(it: Iterable[_T], key: Callable[[_T], _K] | None = None) -> Iterable[_T]:
+def unique_gen(it: Iterable[_T], key: Callable[[_T], _K] | None = None) -> Iterator[_T]:
     """Yield unique values (ordered) from an iterable
 
     Args:
@@ -635,7 +645,7 @@ def unique_gen(it: Iterable[_T], key: Callable[[_T], _K] | None = None) -> Itera
     )
 
 
-def unique(it: Iterable[_T], key: Callable[[_T], _K] | None = None) -> Iterable[_T]:
+def unique(it: Iterable[_T], key: Callable[[_T], _K] | None = None) -> Iterator[_T]:
     """Alias for unique_gen
 
     Examples:
