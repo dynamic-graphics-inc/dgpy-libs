@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 2026-12-10
+
+- `shellfish`
+    - v0.9.1
+    - No longer depends on `aiopen` or `asyncify`; the async file and `aios`/`aioshutil` functions run in threads with `asyncio.to_thread`
+    - `sh.run_async` uses asyncio subprocesses (no worker thread), matches `subprocess.run` (`stdin`, popen kwargs, `None` when not captured, str only with `text`/`encoding`/`errors`), and kills the child on timeout or cancel
+    - `do_async` uses `sh.run_async`; it no longer raises on a nonzero exit without `check` (same as `do`), and no longer gives the child `DEVNULL` as stdin (same as `do`)
+    - `do_asyncify` is deprecated (use `do_async`)
+    - Removed: `shellfish.aiorun` and `shellfish.dev.run_async`
+
 ## 2026-12-04
 
 - `shellfish`
