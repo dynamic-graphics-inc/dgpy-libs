@@ -8,7 +8,7 @@ import os
 
 from collections.abc import AsyncIterable, AsyncIterator, Callable, Iterable
 from os import fspath as _fspath
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, BinaryIO, Literal
 
 from shellfish import aios
 from shellfish._lib import jsonlib
@@ -72,6 +72,10 @@ __all__ = (
 def _write_bytes(filepath: FsPath, bites: bytes, mode: str) -> int:
     with open(filepath, mode) as f:
         return f.write(bites)
+
+
+def _open_binary(filepath: FsPath, mode: Literal["rb", "ab", "wb"]) -> BinaryIO:
+    return open(filepath, mode)
 
 
 def _read_bytes(filepath: FsPath) -> bytes:
@@ -323,7 +327,7 @@ async def read_bytes_gen_async(
         >>> remove(fspath)
 
     """
-    f = await asyncio.to_thread(open, filepath, "rb")
+    f = await asyncio.to_thread(_open_binary, filepath, "rb")
     try:
         while data := await asyncio.to_thread(f.read, blocksize):
             yield data
@@ -409,7 +413,7 @@ async def write_bytes_gen_async(
 
     """
     _bytes_written = 0
-    f = await asyncio.to_thread(open, filepath, "ab" if append else "wb")
+    f = await asyncio.to_thread(_open_binary, filepath, "ab" if append else "wb")
     try:
         if isinstance(bytes_gen, AsyncIterator):
             async for b in bytes_gen:
