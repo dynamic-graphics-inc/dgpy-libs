@@ -11,8 +11,8 @@ from os import fspath as _fspath
 from typing import TYPE_CHECKING, Any
 
 from shellfish import aios
-from shellfish._internal import deprecated_alias
 from shellfish._lib import jsonlib
+from shellfish._lib.deprecate import deprecated_alias
 
 if TYPE_CHECKING:
     from shellfish._types import FsPath

@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+import asyncio
+
+from contextlib import suppress
 from functools import cache, lru_cache
 from os import (
     chdir,
@@ -17,7 +20,13 @@ from pathlib import Path
 from platform import system
 from shlex import quote as _quote, split as _shplit
 from shutil import which as _which
-from subprocess import PIPE, CompletedProcess, TimeoutExpired, run
+from subprocess import (
+    PIPE,
+    CalledProcessError,
+    CompletedProcess,
+    TimeoutExpired,
+    run,
+)
 from time import time
 from typing import (
     IO,
@@ -26,12 +35,12 @@ from typing import (
     AnyStr,
     Literal,
 )
+from warnings import warn
 
 from shellfish import fs, sp
 from shellfish.__about__ import __version__
 from shellfish._lib.asyncify import asyncify
 from shellfish._lib.iterables import flatten_strings as _flatten_strings
-from shellfish.dev import run_async as __run_async
 from shellfish.done import (
     Done as Done,
     DoneDict as DoneDict,
@@ -172,6 +181,7 @@ from shellfish.fs import (
     wstring_async as wstring_async,
 )
 from shellfish.libsh._dirtree import _DirTree
+from shellfish.libsh.args import args2cmd as _args2cmd
 from shellfish.osfs import LIN as _LIN, WIN as _WIN
 from shellfish.process import is_win
 from shellfish.stdio import Stdio as Stdio
@@ -839,15 +849,21 @@ def shell(
 
 shx = shell
 
-_run_async = asyncify(run)
 _do_asyncify = asyncify(do)
+
+
+def _decode_output(data: bytes | None, encoding: str, errors: str) -> str | None:
+    if data is None:
+        return None
+    s = data.decode(encoding, errors)
+    return s.replace("\r\n", "\n").replace("\r", "\n") if "\r" in s else s
 
 
 async def run_async(
     args: PopenArgs,
     *,
     stdin: IO[AnyStr] | int | None = None,
-    input: str | None = None,
+    input: str | bytes | None = None,
     stdout: IO[AnyStr] | int | None = None,
     stderr: IO[AnyStr] | int | None = None,
     capture_output: bool = False,
@@ -862,24 +878,70 @@ async def run_async(
     universal_newlines: Literal[True] | None = None,
     **other_popen_kwargs: Any,
 ) -> CompletedProcess[Any]:
-    args = validate_popen_args(args)
-    return await _run_async(
-        args=args,
-        input=input,
-        stdin=stdin,
-        stdout=stdout,
-        stderr=stderr,
-        shell=shell,
-        cwd=cwd,
-        timeout=timeout,
-        check=check,
-        errors=errors,
-        env=env,
-        capture_output=capture_output,
-        universal_newlines=True if universal_newlines or text else None,
-        encoding=encoding,
-        **other_popen_kwargs,
-    )
+    """Run a subprocess with asyncio, like `subprocess.run`
+
+    The output is bytes. With `text`, `universal_newlines`, `encoding` or
+    `errors` it is str (default encoding: utf-8). The child process is killed
+    on timeout and when the task is cancelled.
+    """
+    _args = shplit(args) if isinstance(args, str) else flatten_args(args)
+    if capture_output:
+        if stdout is not None or stderr is not None:
+            raise ValueError(
+                "stdout and stderr arguments may not be used with capture_output."
+            )
+        stdout = stderr = PIPE
+    if input is not None:
+        if stdin is not None:
+            raise ValueError("stdin and input arguments may not both be used.")
+        stdin = PIPE
+    _decode = bool(text or universal_newlines or encoding or errors)
+    _encoding = encoding or "utf-8"
+    _errors = errors or "strict"
+    _input = input.encode(_encoding, _errors) if isinstance(input, str) else input
+
+    if shell:
+        proc = await asyncio.create_subprocess_shell(
+            args if isinstance(args, str) else _args2cmd(_args),
+            stdin=stdin,
+            stdout=stdout,
+            stderr=stderr,
+            cwd=cwd,
+            env=env,
+            **other_popen_kwargs,
+        )
+    else:
+        proc = await asyncio.create_subprocess_exec(
+            *_args,
+            stdin=stdin,
+            stdout=stdout,
+            stderr=stderr,
+            cwd=cwd,
+            env=env,
+            **other_popen_kwargs,
+        )
+
+    def _output(data: bytes | None) -> bytes | str | None:
+        return _decode_output(data, _encoding, _errors) if _decode else data
+
+    try:
+        out, err = await asyncio.wait_for(proc.communicate(_input), timeout)
+    except TimeoutError:
+        with suppress(ProcessLookupError):
+            proc.kill()
+        out, err = await proc.communicate()
+        raise TimeoutExpired(
+            _args, timeout or 0.0, output=_output(out), stderr=_output(err)
+        ) from None
+    except asyncio.CancelledError:
+        with suppress(ProcessLookupError):
+            proc.kill()
+        await proc.communicate()
+        raise
+    returncode = await proc.wait()
+    if check and returncode:
+        raise CalledProcessError(returncode, _args, _output(out), _output(err))
+    return CompletedProcess(_args, returncode, _output(out), _output(err))
 
 
 async def do_asyncify(
@@ -896,7 +958,13 @@ async def do_asyncify(
     ok_code: int | list[int] | tuple[int, ...] | set[int] = 0,
     dryrun: bool = False,
 ) -> Done:
-    """Run a subprocess asynchronously using asyncified version of do"""
+    """Run `do` in a worker thread (deprecated; use `do_async`)"""
+    warn(
+        "`do_asyncify` is deprecated and will be removed in a future release; "
+        "use `do_async` instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     done = await _do_asyncify(
         *popenargs,
         args=args,
@@ -998,37 +1066,37 @@ async def _do_async(
             dryrun=True,
             async_proc=True,
         )
-    _proc, _pdt = await __run_async.run_dtee_async(
-        *_args,
+    ti = time()
+    _proc = await run_async(
+        _args,
         env=_env,
         cwd=_cwd,
         shell=shell,
-        ok_code=ok_code if isinstance(ok_code, list | tuple | set) else {ok_code},
-        check=check,
         capture_output=True,
         timeout=timeout,
         input=_input,
-        universal_newlines=True,
     )
+    tf = time()
     _args_array = (
         list(map(str, args)) if isinstance(args, list | tuple) else [str(args)]
     )
-    return Done(
+    done = Done(
         args=_args_array,
         returncode=_proc.returncode,
         stdout=decode_stdio_bytes(_proc.stdout),
         stderr=decode_stdio_bytes(_proc.stderr),
         stdin=input.decode(encoding="utf-8") if isinstance(input, bytes) else None,
-        ti=_pdt.ti,
-        tf=_pdt.tf,
-        dt=_pdt.dt,
-        hrdt=HrTime.from_seconds(
-            _pdt.dt,
-        ),
+        ti=ti,
+        tf=tf,
+        dt=tf - ti,
+        hrdt=HrTime.from_seconds(tf - ti),
         verbose=verbose,
         async_proc=True,
         dryrun=False,
     )
+    if check or ok_code != 0:
+        done.check(ok_code=ok_code)
+    return done
 
 
 async def do_async(
