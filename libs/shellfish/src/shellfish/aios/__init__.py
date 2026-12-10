@@ -8,7 +8,7 @@ import os
 
 from typing import TYPE_CHECKING, AnyStr, Generic, overload
 
-from asyncify import asyncify
+from shellfish._lib.asyncify import asyncify
 from shellfish.aios import _path
 
 if TYPE_CHECKING:

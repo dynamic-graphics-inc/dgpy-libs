@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import shutil
 
-from asyncify import asyncify
+from shellfish._lib.asyncify import asyncify
 
 __all__ = (
     "copy",

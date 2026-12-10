@@ -3,16 +3,16 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 
 from collections.abc import AsyncIterable, AsyncIterator, Callable, Iterable
 from os import fspath as _fspath
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, BinaryIO, Literal
 
-from aiopen import aiopen
 from shellfish import aios
-from shellfish._internal import deprecated_alias
 from shellfish._lib import jsonlib
+from shellfish._lib.deprecate import deprecated_alias
 
 if TYPE_CHECKING:
     from shellfish._types import FsPath
@@ -67,6 +67,20 @@ __all__ = (
     "wstr_async",
     "wstring_async",
 )
+
+
+def _write_bytes(filepath: FsPath, bites: bytes, mode: str) -> int:
+    with open(filepath, mode) as f:
+        return f.write(bites)
+
+
+def _open_binary(filepath: FsPath, mode: Literal["rb", "ab", "wb"]) -> BinaryIO:
+    return open(filepath, mode)
+
+
+def _read_bytes(filepath: FsPath) -> bytes:
+    with open(filepath, "rb") as f:
+        return f.read()
 
 
 async def isfile_async(fspath: FsPath) -> bool:
@@ -209,12 +223,12 @@ async def write_bytes_async(
         >>> import os; os.remove(fspath)
 
     """
-    _write_mode = "ab" if append else "wb"
-    async with aiopen(filepath, _write_mode) as fd:
-        nbytes = await fd.write(bites)
+    nbytes = await asyncio.to_thread(
+        _write_bytes, filepath, bites, "ab" if append else "wb"
+    )
     if chmod is not None:
         await aios.chmod(str(filepath), chmod)
-    return int(nbytes)
+    return nbytes
 
 
 async def read_bytes_async(filepath: FsPath) -> bytes:
@@ -240,9 +254,7 @@ async def read_bytes_async(filepath: FsPath) -> bytes:
         >>> import os; os.remove(fspath)
 
     """
-    async with aiopen(filepath, "rb") as file:
-        b = await file.read()
-    return bytes(b)
+    return await asyncio.to_thread(_read_bytes, filepath)
 
 
 async def read_bytes_gen_async(
@@ -315,12 +327,12 @@ async def read_bytes_gen_async(
         >>> remove(fspath)
 
     """
-    async with aiopen(filepath, "rb") as f:
-        while True:
-            data = await f.read(blocksize)
-            if not data:
-                break
+    f = await asyncio.to_thread(_open_binary, filepath, "rb")
+    try:
+        while data := await asyncio.to_thread(f.read, blocksize):
             yield data
+    finally:
+        f.close()
 
 
 async def write_bytes_gen_async(
@@ -401,16 +413,19 @@ async def write_bytes_gen_async(
 
     """
     _bytes_written = 0
-    async with aiopen(filepath, "ab" if append else "wb") as f:
+    f = await asyncio.to_thread(_open_binary, filepath, "ab" if append else "wb")
+    try:
         if isinstance(bytes_gen, AsyncIterator):
             async for b in bytes_gen:
-                _bytes_written += await f.write(b)
+                _bytes_written += await asyncio.to_thread(f.write, b)
         elif isinstance(bytes_gen, AsyncIterable):
             async for b in bytes_gen.__aiter__():
-                _bytes_written += await f.write(b)
+                _bytes_written += await asyncio.to_thread(f.write, b)
         else:
             for b in bytes_gen:
-                _bytes_written += await f.write(b)
+                _bytes_written += await asyncio.to_thread(f.write, b)
+    finally:
+        await asyncio.to_thread(f.close)
     if chmod is not None:  # pragma: nocov
         await aios.chmod(filepath, chmod)
     return _bytes_written

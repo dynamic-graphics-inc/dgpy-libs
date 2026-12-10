@@ -35,8 +35,8 @@ from typing import (
 
 from shellfish import const
 from shellfish.__about__ import __version__
-from shellfish._internal import deprecated_alias
 from shellfish._lib import jsonlib
+from shellfish._lib.deprecate import deprecated_alias
 from shellfish._lib.iterables import exhaust
 from shellfish._types import FsPath, SymlinkType
 from shellfish.fs._async import (

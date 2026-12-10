@@ -1,3 +1,6 @@
+# -*- coding: utf-8 -*-
+"""Deprecation helpers ~ NOT PUBLIC API"""
+
 from __future__ import annotations
 
 from functools import wraps
@@ -8,17 +11,19 @@ from warnings import warn
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-P = ParamSpec("P")
-R = TypeVar("R")
+__all__ = ("deprecated_alias",)
+
+_P = ParamSpec("_P")
+_R = TypeVar("_R")
 
 
 def deprecated_alias(
-    target: Callable[P, R], *, msg: str | None = None
-) -> Callable[P, R]:
+    target: Callable[_P, _R], *, msg: str | None = None
+) -> Callable[_P, _R]:
     _warn_msg = f"use of deprecated alias which will be removed in a future release; use {target.__name__}() instead."  # ty: ignore[missing-attribute]
 
     @wraps(target)
-    def _wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+    def _wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _R:
         warn(
             _warn_msg if msg is None else msg,
             DeprecationWarning,
