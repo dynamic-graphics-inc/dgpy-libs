@@ -1,5 +1,28 @@
 # CHANGELOG
 
+## 2026-12-23
+
+- `h5`
+    - v0.13.1
+    - Requires `h5py>=3.11` (was `>=3.7`): older h5py has no Python 3.11 wheels and fails to import with numpy 2; needs `typing-extensions` on Python < 3.13
+    - **BREAKING:** `h5_path` (`items`, `keys`, `datasets`, `groups`, `attrs`, `*_dict`, `h5py_obj_*`) is the path to start from (absolute, or relative to the object), as documented; it was only prefixed onto the keys
+    - **BREAKING:** walks are pre-order (the same order as `h5py.Group.visit`); they were each group's children, then their descendants
+    - **BREAKING:** `FileInfo.get`/`GroupInfo.get` return `None` for a missing key (like `Mapping.get`; was `KeyError`) and take any `default` (was `TypeError` unless a `GroupInfo`/`DatasetInfo`)
+    - **BREAKING:** removed the `unnumpy` argument of `GroupInfo.dump_gen` (it did nothing) and the empty `h5.dev` module
+    - Fixed: `attrs(file_or_group)` yielded nothing (only paths worked)
+    - Fixed: walking from a subgroup gave keys without the subgroup's path (`/a_dataset` instead of `/a_subgroup/a_dataset`) in `items`, `groups` and `attrs`
+    - Fixed: `info(h5py.File)` returned a `GroupInfo` (now a `FileInfo`); `info(path)` is typed as returning `FileInfo`
+    - Fixed: `get(key, default)` ignored an empty `GroupInfo` default
+    - Walks are ~2x faster (each child object is opened once); broken soft links are listed by `keys`/`items` and skipped by `attrs`
+    - Deprecated (PEP 702 `@deprecated`, so type checkers and editors flag them): `h5iter` (use `items`), `datasets_gen`/`datasets_gen_from_fspath` (use `datasets`), `groups_gen`/`groups_gen_from_fspath` (use `groups`), `attrs_gen`/`attrs_gen_from_fspath` (use `attrs`), `is_h5py_group`/`is_group_like` (use `is_group`), `is_h5py_file` (use `is_file`), `is_h5py_dataset` (use `is_dataset`); the legacy `h5_*` warnings now name their replacement
+    - cli
+        - `dump` and `tree` honor `-d`/`-a`/`-g` (they were ignored): `-d`/`-g` pick the kinds (neither picks both); attributes are included with `-a` or when no flags are given
+        - `tree` always shows groups (they are the tree), so `-d` includes datasets in subgroups
+        - `dump --no-json` no longer prints JSON; `tree --no-json` prints the same (filtered) data instead of the `FileInfo` repr
+        - `dump` reports the root `/` as a `file` (with `fspath`/`fssize`), reads the file once (it re-read each group's subtree) and lists entries in walk order; `-a` also has the `--attrs` alias (like `tree`)
+        - `--debug` prints to stderr (it broke JSON output)
+- `just mypy` works on Windows: the per-lib loop is `scripts/mypy-libs.py` (it was a bash shebang recipe)
+
 ## 2026-12-10
 
 - `shellfish`
