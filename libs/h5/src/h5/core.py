@@ -139,22 +139,25 @@ def _opened(h5_obj: FsPath | File | Group) -> Generator[File | Group]:
 
 
 def _walk(
-    obj: Group | Dataset, path: str, *, root: bool, seen: set[Any]
+    obj: Group | Dataset, path: str, *, root: bool, ancestors: frozenset[Any]
 ) -> Iterator[tuple[str, Group | Dataset]]:
     """Pre-order walk; paths are the paths traversed (parent path + key)
 
-    A group already walked (hard links can make cycles, e.g. `f["loop"] = f`)
-    is skipped, like `h5py.Group.visit` does
+    A group hard-linked at several paths is walked at each path (bdat files do
+    this, e.g. `/attr/property/x` and `/spatial/x`); a link back to one of its
+    own `ancestors` (a cycle, e.g. `f["loop"] = f`) is skipped
     """
     if isinstance(obj, Group):
-        if obj.id in seen:
+        if obj.id in ancestors:
             return
-        seen.add(obj.id)
+        ancestors = ancestors | {obj.id}
     if root:
         yield path, obj
     if isinstance(obj, Group):
         for key, item in obj.items():
-            yield from _walk(item, fmt_h5_path(path, key), root=True, seen=seen)
+            yield from _walk(
+                item, fmt_h5_path(path, key), root=True, ancestors=ancestors
+            )
 
 
 def h5py_obj_gen(
@@ -173,7 +176,7 @@ def h5py_obj_gen(
 
     """
     start = h5py_obj[h5_path] if h5_path else h5py_obj
-    yield from _walk(start, str(start.name), root=root, seen=set())
+    yield from _walk(start, str(start.name), root=root, ancestors=frozenset())
 
 
 def h5py_obj_keys_gen(

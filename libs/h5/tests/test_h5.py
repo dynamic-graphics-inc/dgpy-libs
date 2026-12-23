@@ -348,7 +348,21 @@ def test_hard_link_cycle(tmp_path: Path) -> None:
     with h5py.File(filepath, mode="w") as f:
         f.create_group("g").create_dataset("d", data=np.zeros(1))
         f["loop"] = f["/"]  # hard link back to the root -> cycle
-    # same as `h5py.Group.visit`: a group already walked is skipped
+        f["g"]["g_again"] = f["g"]  # hard link to itself -> cycle
     assert h5.keys_list(filepath) == ["/", "/g", "/g/d"]
     assert h5.groups_keys_list(filepath) == ["/", "/g"]
     assert h5.datasets_keys_list(filepath) == ["/g/d"]
+
+
+def test_hard_linked_group_at_two_paths(tmp_path: Path) -> None:
+    # bdat files link the same group at two paths (not a cycle): both are walked
+    filepath = tmp_path / "alias.h5"
+    with h5py.File(filepath, mode="w") as f:
+        f.create_group("attr/property/x").create_dataset("values", data=np.arange(3))
+        f["spatial/x"] = f["attr/property/x"]
+    expected = ["/attr/property/x/values", "/spatial/x/values"]
+    assert h5.datasets_keys_list(filepath) == expected
+    assert list(h5.datasets_dict(filepath)) == expected
+    assert "/spatial/x" in h5.attrs_dict(filepath)
+    file_info = h5.info(filepath)
+    assert "values" in file_info.groups["spatial"].groups["x"].datasets
