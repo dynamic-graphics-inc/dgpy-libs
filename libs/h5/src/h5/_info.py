@@ -477,8 +477,9 @@ def _children_info(
         elif isinstance(value, h5py.Dataset):
             datasets[key] = DatasetInfo.from_h5py_dataset(value)
         elif value is not None and not isinstance(value, h5py.Datatype):
-            _emsg = f"Unknown type: {type(value)}"
-            raise TypeError(_emsg)
+            # unreachable
+            _emsg = f"Unknown type: {type(value)}"  # pragma: no cover
+            raise TypeError(_emsg)  # pragma: no cover
     return groups, datasets
 
 

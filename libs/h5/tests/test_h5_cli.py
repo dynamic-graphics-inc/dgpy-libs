@@ -13,7 +13,8 @@ from click.testing import CliRunner
 import h5
 
 from h5 import testing as h5testing
-from h5.cli import cli
+from h5.__about__ import __version__
+from h5.cli import _json_default, cli
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -221,3 +222,116 @@ def test_info_cli_hard_link_cycle(tmp_path: Path, runner: CliRunner) -> None:
         result = runner.invoke(cli, [cmd, str(filepath)])
         assert result.exit_code == 0, (cmd, result.output)
     assert list(json.loads(result.output)) == ["/", "/g", "/g/d"]
+
+
+@pytest.fixture
+def test_h5(tmp_path: Path) -> str:
+    return h5testing.make_test_hdf5_file(tmp_path / "test.h5")
+
+
+@pytest.mark.parametrize("args", [["-V"], ["version"]])
+def test_version(runner: CliRunner, args: list[str]) -> None:
+    result = runner.invoke(cli, args)
+    assert result.exit_code == 0
+    assert result.output.strip() == __version__
+
+
+def test_no_args_shows_help(runner: CliRunner) -> None:
+    result = runner.invoke(cli, [])
+    assert result.exit_code == 0
+    assert "Usage:" in result.output
+
+
+@pytest.mark.parametrize("cmd", ["cp", "mv"])
+def test_not_implemented(runner: CliRunner, cmd: str) -> None:
+    result = runner.invoke(cli, [cmd])
+    assert result.exit_code == 1
+    assert "Command not implemented" in result.output
+
+
+def test_is_no_exit(tmp_path: Path, runner: CliRunner) -> None:
+    filepath = tmp_path / "not.h5"
+    filepath.write_text("not hdf5", encoding="utf-8")
+    result = runner.invoke(cli, ["is", "--no-exit", str(filepath)])
+    assert result.exit_code == 0
+    assert json.loads(result.output) == {str(filepath): False}
+
+
+@pytest.mark.parametrize(
+    ("cmd", "expected"),
+    [
+        ("lsd", sorted(h5testing.EXPECTED_DATASETS)),
+        ("lsg", sorted(h5testing.EXPECTED_GROUPS_KEYS)),
+    ],
+)
+def test_lsd_lsg(
+    test_h5: str, runner: CliRunner, cmd: str, expected: list[str]
+) -> None:
+    result = runner.invoke(cli, [cmd, "-j", test_h5])
+    assert result.exit_code == 0, result.output
+    assert sorted(json.loads(result.output)) == expected
+
+    result = runner.invoke(cli, [cmd, test_h5])
+    assert result.exit_code == 0, result.output
+    assert sorted(result.output.split()) == expected
+
+
+def test_lsd_exclude(test_h5: str, runner: CliRunner) -> None:
+    result = runner.invoke(cli, ["lsd", "-j", "-e", "/a_subgroup/**", test_h5])
+    assert result.exit_code == 0, result.output
+    assert sorted(json.loads(result.output)) == sorted(
+        k for k in h5testing.EXPECTED_DATASETS if not k.startswith("/a_subgroup/")
+    )
+
+
+@pytest.mark.parametrize(
+    ("flags", "kinds"),
+    [
+        ((), {"group", "dataset"}),
+        (("-d",), {"dataset"}),
+        (("-g",), {"group"}),
+    ],
+)
+def test_attrs_cmd(
+    test_h5: str, runner: CliRunner, flags: tuple[str, ...], kinds: set[str]
+) -> None:
+    result = runner.invoke(cli, ["attrs", *flags, test_h5])
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    groups = set(h5testing.EXPECTED_GROUPS_KEYS)
+    expected = {
+        k
+        for k in h5testing.EXPECTED_ATTRS
+        if ("group" if k in groups else "dataset") in kinds
+    }
+    assert set(data) == expected
+    if "dataset" in kinds:  # numpy array attr -> json list
+        assert data["/root_dataset"]["root_attr_list"] == [1, 2, 3]
+
+
+def test_tree_no_json(test_h5: str, runner: CliRunner) -> None:
+    result = runner.invoke(cli, ["tree", "--no-json", test_h5])
+    assert result.exit_code == 0, result.output
+    with pytest.raises(json.JSONDecodeError):
+        json.loads(result.output)
+    assert "vanilla" in result.output
+
+
+@pytest.mark.parametrize(
+    ("obj", "expected"),
+    [
+        (np.array([1, 2]), [1, 2]),
+        (np.float64(1.5), 1.5),
+        (np.int32(3), 3),
+        (np.bytes_(b"hi"), "hi"),
+        (b"hi", "hi"),
+        (b"\xff", "b'\\xff'"),  # not utf-8 -> repr
+    ],
+)
+def test_json_default(obj: object, expected: object) -> None:
+    assert _json_default(obj) == expected
+
+
+def test_json_default_unsupported() -> None:
+    with pytest.raises(TypeError, match="not JSON serializable"):
+        _json_default(object())

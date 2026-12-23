@@ -72,6 +72,7 @@ paths.source = [ "src/h5" ]
 report.precision = 2
 report.omit = [ "*/legacy.py" ]
 report.exclude_lines = [
+  "@abstractmethod",
   "@overload",
   "\\(Protocol\\):$",
   "class BaseAsync:",

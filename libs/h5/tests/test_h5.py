@@ -120,6 +120,18 @@ def test_main() -> None:
     main(h5cli=False)
 
 
+def test_main_runs_cli(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from h5.__main__ import _h5_cli
+
+    monkeypatch.setattr("sys.argv", ["h5", "--version"])
+    with pytest.raises(SystemExit) as exc:
+        _h5_cli()
+    assert exc.value.code == 0
+    assert capsys.readouterr().out.strip() == h5.__version__
+
+
 def test_h5_attrs_gen(tmp_path: Path) -> None:
     filepath = tmp_path / "test.h5"
     make_test_hdf5_file(filepath)

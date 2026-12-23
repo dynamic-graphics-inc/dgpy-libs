@@ -438,3 +438,47 @@ def test_h5_info_in_memory_file() -> None:
         assert isinstance(file_info, FileInfo)
         assert file_info.fssize == f.id.get_filesize()
         assert "d" in file_info.datasets
+
+
+def test_group_info_from_fspath(tmp_path: Path) -> None:
+    filepath = make_test_hdf5_file(tmp_path / "test.h5")
+    group_info = GroupInfo.from_fspath(filepath)
+    assert isinstance(group_info, GroupInfo)
+    assert group_info.key == "/"
+    assert "a_subgroup" in group_info.groups
+    assert group_info["a_subgroup"] is group_info.groups["a_subgroup"]
+
+
+def test_info_unknown_type(tmp_path: Path) -> None:
+    filepath = tmp_path / "named-type.h5"
+    with h5.File(filepath, "w") as f:
+        f["named_type"] = np.dtype("f8")
+        with pytest.raises(TypeError, match="Unknown type"):
+            h5.info(f["named_type"])
+
+
+def test_info_paths_and_unnumpy() -> None:
+    root_dataset = h5_test_file_info.datasets["root_dataset"]
+    assert root_dataset.name == "/root_dataset"
+    assert root_dataset.basename == "root_dataset"
+    assert root_dataset.dirname == "/"
+
+    subgroup = h5_test_file_info.groups["a_subgroup"]
+    assert subgroup.basename == "a_subgroup"
+    assert subgroup.dirname == "/"
+
+    file_info = FileInfo(
+        fspath="some/dir/test.h5",
+        fssize=0,
+        key="/",
+        groups={},
+        attrs={"arr": np.array([1, 2]), "s": "v"},
+        datasets={},
+        h5type="file",
+    )
+    assert file_info.basename == "test.h5"
+    assert file_info.dirname == "some/dir"
+    assert file_info.attributes_unnumpy() == {"arr": [1, 2], "s": "v"}
+
+    file_info.name = "/renamed"
+    assert file_info.key == "/renamed"

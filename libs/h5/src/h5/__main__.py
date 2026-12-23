@@ -13,7 +13,7 @@ from h5.__about__ import __pkgroot__, __title__, __version__
 __click_version__: str | None = None
 try:
     __click_version__ = importlib_metadata.version("click")
-except importlib_metadata.PackageNotFoundError:
+except importlib_metadata.PackageNotFoundError:  # pragma: no cover
     ...
 
 
