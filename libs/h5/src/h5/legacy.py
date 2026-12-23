@@ -41,11 +41,12 @@ __all__ = (
 
 def _h5_deprecated(fn: Callable[_P, _R]) -> Callable[_P, _R]:
     """Decorator to mark a function as deprecated"""
+    fn_name = getattr(fn, "__name__", repr(fn))
 
     @wraps(fn)
     def _fn(*args: _P.args, **kwargs: _P.kwargs) -> _R:
         warn(
-            f"Function {fn.__name__} is deprecated; move",  # ty: ignore[missing-attribute]
+            f"Function {fn_name} is deprecated; move",
             DeprecationWarning,
             stacklevel=2,
         )

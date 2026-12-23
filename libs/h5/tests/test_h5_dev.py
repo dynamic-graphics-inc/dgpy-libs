@@ -7,11 +7,21 @@ import pytest
 
 import h5
 
-from h5._info import DatasetInfo, FileInfo, GroupInfo
+from h5._info import (
+    DatasetInfo,
+    DatasetInfoDict,
+    FileInfo,
+    FileInfoDumpDict,
+    GroupInfo,
+    GroupInfoDumpDict,
+)
 from h5.testing import make_test_hdf5_file
 
 if TYPE_CHECKING:
     from pathlib import Path
+    from typing import TypeAlias
+
+    _H5DumpDict: TypeAlias = FileInfoDumpDict | GroupInfoDumpDict | DatasetInfoDict
 
 array = np.array
 
@@ -231,8 +241,7 @@ class TestH5FileInfoObj:
             assert h5_test_file_info.get("nonexistent", default=123)  # type: ignore[arg-type]
 
     def test_dump_gen(self) -> None:
-        list_dump_gen = list(h5_test_file_info.dump_gen(attributes=False))
-        dump_gen_expected = [
+        dump_gen_expected: list[_H5DumpDict] = [
             {
                 "h5type": "file",
                 "fspath": "test.h5",
@@ -398,11 +407,11 @@ class TestH5FileInfoObj:
                 "chunks": None,
             },
         ]
-        dump_gen_expected_no_attrs: list[dict[str, object]] = [
-            {k: v if k != "attrs" else {} for k, v in d.items()}  # type: ignore[attr-defined]
-            for d in dump_gen_expected
+        # use np.testing.assert_equal for comparing structures w/ numpy arrays
+        np.testing.assert_equal(list(h5_test_file_info.dump_gen()), dump_gen_expected)
+        assert list(h5_test_file_info.dump_gen(attributes=False)) == [
+            d | {"attrs": {}} for d in dump_gen_expected
         ]
-        assert list_dump_gen == dump_gen_expected_no_attrs
 
     def test_setitem_type_error(self) -> None:
         with pytest.raises(
