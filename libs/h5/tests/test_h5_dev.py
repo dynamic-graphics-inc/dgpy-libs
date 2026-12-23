@@ -191,6 +191,14 @@ h5_test_file_info = FileInfo(
 )
 
 
+def test_h5_info_h5py_file_is_file_info(tmp_path: Path) -> None:
+    filepath = make_test_hdf5_file(tmp_path / "test.h5")
+    with h5.File(filepath, "r") as f:
+        assert isinstance(h5.info(f), FileInfo)
+        assert isinstance(h5.info(f["a_subgroup"]), GroupInfo)
+        assert isinstance(h5.info(f["vanilla"]), DatasetInfo)
+
+
 def test_h5_info_objects(tmp_path: Path) -> None:
     filepath = tmp_path / "test.h5"
     make_test_hdf5_file(filepath)
@@ -227,18 +235,19 @@ class TestH5FileInfoObj:
 
     def test_getitem_raises(self) -> None:
         with pytest.raises(KeyError):
-            h5_test_file_info.get("nonexistent")
+            h5_test_file_info["nonexistent"]
 
     def test_get(self) -> None:
         vanilla_dataset = h5_test_file_info.datasets["vanilla"]
         assert h5_test_file_info.get("vanilla") == vanilla_dataset
-        assert (
-            h5_test_file_info.get("nonexistent", default=vanilla_dataset)
-            is vanilla_dataset
-        )
+        assert h5_test_file_info.get("nonexistent") is None
+        assert h5_test_file_info.get("nonexistent", vanilla_dataset) is vanilla_dataset
+        assert h5_test_file_info.get("nonexistent", 123) == 123
 
-        with pytest.raises(TypeError):
-            assert h5_test_file_info.get("nonexistent", default=123)  # type: ignore[arg-type]
+    def test_get_empty_group_default(self) -> None:
+        # empty groups are falsy (`__len__` == 0); must still be returned
+        empty = GroupInfo(groups={}, attrs={}, datasets={}, key="/e", h5type="group")
+        assert h5_test_file_info.get("nonexistent", empty) is empty
 
     def test_dump_gen(self) -> None:
         dump_gen_expected: list[_H5DumpDict] = [

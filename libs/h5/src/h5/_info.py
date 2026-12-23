@@ -16,6 +16,7 @@ from typing import (
     TypedDict,
     TypeVar,
     cast,
+    overload,
 )
 
 import h5py
@@ -46,6 +47,7 @@ __all__ = (
 )
 
 T_GroupInfo = TypeVar("T_GroupInfo", bound="GroupInfo")
+_T = TypeVar("_T")
 
 
 class DatasetInfoDict(TypedDict):
@@ -179,9 +181,7 @@ class DatasetInfo(H5Mixin):
         }
 
     def dump(self, *, attributes: bool = True) -> DatasetInfoDict:
-        return self.dict(
-            attributes=attributes,
-        )
+        return self.dict(attributes=attributes)
 
     @classmethod
     def from_h5py_dataset(cls, h5py_dataset: h5py.Dataset) -> DatasetInfo:
@@ -222,17 +222,15 @@ class GroupLikeInfo(H5Mixin):
         _emsg = f"{item} not found in {self.key}"
         raise KeyError(_emsg)
 
-    def get(
-        self, item: str, default: GroupInfo | DatasetInfo | None = None
-    ) -> GroupInfo | DatasetInfo:
-        if not default:
-            return self[item]
+    @overload
+    def get(self, item: str) -> GroupInfo | DatasetInfo | None: ...
+    @overload
+    def get(self, item: str, default: _T) -> GroupInfo | DatasetInfo | _T: ...
+    def get(self, item: str, default: object = None) -> object:
+        """Return the group/dataset for `item`, or `default` (like `Mapping.get`)"""
         try:
             return self[item]
-        except KeyError as ke:
-            if not isinstance(default, GroupInfo | DatasetInfo):
-                _emsg = f"default must be a H5Group or H5Dataset, not {type(default)}"
-                raise TypeError(_emsg) from ke
+        except KeyError:
             return default
 
     def _set_dataset(self, key: str, value: DatasetInfo) -> None:
@@ -321,13 +319,13 @@ class GroupInfo(GroupLikeInfo):
         }
 
     def dump_gen(
-        self, *, attributes: bool = True, unnumpy: bool = False
+        self, *, attributes: bool = True
     ) -> Iterable[GroupInfoDumpDict | DatasetInfoDict]:
         yield self.dump(attributes=attributes)
         for group in self.groups.values():
             yield from group.dump_gen(attributes=attributes)
         for dataset in self.datasets.values():
-            yield dataset.dict(attributes=attributes)
+            yield dataset.dump(attributes=attributes)
 
     @classmethod
     def from_h5py_group(cls, h5py_group: h5py.Group) -> GroupInfo:
@@ -484,22 +482,31 @@ class FileInfo(GroupLikeInfo):
         for group in self.groups.values():
             yield from group.dump_gen(attributes=attributes)
         for dataset in self.datasets.values():
-            yield dataset.dict(attributes=attributes)
+            yield dataset.dump(attributes=attributes)
 
 
 def h5py_obj_info(
     obj: h5py.Group | h5py.Dataset | h5py.File,
 ) -> GroupInfo | DatasetInfo | FileInfo:
+    # `h5py.File` subclasses `h5py.Group`, so check it first
+    if isinstance(obj, h5py.File):
+        return FileInfo.from_h5py_file(obj)
     if isinstance(obj, h5py.Group):
         return GroupInfo.from_h5py_group(obj)
     if isinstance(obj, h5py.Dataset):
         return DatasetInfo.from_h5py_dataset(obj)
-    if isinstance(obj, h5py.File):
-        return FileInfo.from_h5py_file(obj.get("/"))
     _emsg = f"Unknown type: {type(obj)}"
     raise TypeError(_emsg)
 
 
+# h5py ships no type info (mypy sees its classes as `Any`), so only the
+# path case can be narrowed
+@overload
+def info(file: str | Path) -> FileInfo: ...
+@overload
+def info(
+    file: h5py.File | h5py.Group | h5py.Dataset,
+) -> GroupInfo | DatasetInfo | FileInfo: ...
 def info(
     file: str | Path | h5py.File | h5py.Group | h5py.Dataset,
 ) -> GroupInfo | DatasetInfo | FileInfo:
