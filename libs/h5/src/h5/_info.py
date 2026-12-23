@@ -323,7 +323,7 @@ class GroupInfo(GroupLikeInfo):
 
     @classmethod
     def from_h5py_group(cls, h5py_group: h5py.Group) -> GroupInfo:
-        groups, datasets = _children_info(h5py_group, seen={h5py_group.id})
+        groups, datasets = _children_info(h5py_group, frozenset({h5py_group.id}))
         attrs = dict(h5py_group.attrs)
         key = str(h5py_group.name)
         return cls(
@@ -389,7 +389,7 @@ class FileInfo(GroupLikeInfo):
     @classmethod
     def from_h5py_file(cls, h5py_group: h5py.File) -> FileInfo:
         """Return `FileInfo` from `h5py.File` object"""
-        groups, datasets = _children_info(h5py_group, seen={h5py_group.id})
+        groups, datasets = _children_info(h5py_group, frozenset({h5py_group.id}))
         attrs = dict(h5py_group.attrs)
         key = str(h5py_group.name)
         # safe for in-mem file like
@@ -451,22 +451,21 @@ class FileInfo(GroupLikeInfo):
 
 
 def _children_info(
-    h5py_group: h5py.Group, seen: set[Any]
+    h5py_group: h5py.Group, ancestors: frozenset[Any]
 ) -> tuple[dict[str, GroupInfo], dict[str, DatasetInfo]]:
     """Info for a group's child groups and datasets (recursively)
 
-    Skipped: groups already in the tree (`seen`; hard links can make cycles,
-    e.g. `f["loop"] = f`), like `h5py.Group.visit`; dangling/unresolvable
-    links (`None`) and named datatypes
+    Skipped: links back to one of the group's `ancestors` (cycles, e.g.
+    `f["loop"] = f`), dangling/unresolvable links (`None`) and named datatypes;
+    a group hard-linked at several paths is included at each path
     """
     groups: dict[str, GroupInfo] = {}
     datasets: dict[str, DatasetInfo] = {}
     for key, value in h5py_group.items():
         if isinstance(value, h5py.Group):
-            if value.id in seen:
+            if value.id in ancestors:
                 continue
-            seen.add(value.id)
-            sub_groups, sub_datasets = _children_info(value, seen)
+            sub_groups, sub_datasets = _children_info(value, ancestors | {value.id})
             groups[key] = GroupInfo(
                 h5type="group",
                 key=str(value.name),

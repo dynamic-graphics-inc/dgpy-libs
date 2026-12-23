@@ -3,7 +3,14 @@
 ## 2026-12-23
 
 - `h5`
-    - v0.13.1
+    - v0.14.1
+    - Fixed: a group hard-linked at several paths (bdat files link `/attr/property/x` at `/spatial/x`, ...) was only walked at the first path, so `datasets`, `datasets_dict`, `attrs_dict`, `info`, ... dropped the other paths (v0.14.0 regression); only links back to an ancestor group (cycles) are skipped
+    - `keys_list`/`groups_keys_list`/`datasets_keys_list` list every path to a hard-linked group (before v0.14.0 they listed each object once, like `h5py.Group.visit`)
+
+## 2026-12-23
+
+- `h5`
+    - v0.14.0
     - Requires `h5py>=3.11` (was `>=3.7`): older h5py has no Python 3.11 wheels and fails to import with numpy 2; needs `typing-extensions` on Python < 3.13
     - **BREAKING:** `h5_path` (`items`, `keys`, `datasets`, `groups`, `attrs`, `*_dict`, `h5py_obj_*`) is the path to start from (absolute, or relative to the object), as documented; it was only prefixed onto the keys
     - **BREAKING:** walks are pre-order (the same order as `h5py.Group.visit`); they were each group's children, then their descendants
