@@ -398,7 +398,7 @@ class TestH5FileInfoObj:
                 "chunks": None,
             },
         ]
-        dump_gen_expected_no_attrs = [
+        dump_gen_expected_no_attrs: list[dict[str, object]] = [
             {k: v if k != "attrs" else {} for k, v in d.items()}  # type: ignore[attr-defined]
             for d in dump_gen_expected
         ]
