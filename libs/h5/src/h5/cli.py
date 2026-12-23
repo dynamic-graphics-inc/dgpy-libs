@@ -147,6 +147,12 @@ class H5CliConfig:
             self.datasets and isinstance(obj, h5.Dataset)
         )
 
+    def wants_h5type(self, h5type: str) -> bool:
+        """Check if an info dump's `h5type` was selected (file counts as a group)"""
+        if h5type == "dataset":
+            return self.datasets
+        return self.groups
+
     def matcher(self) -> Matcher | None:
         if self.filter_is_none():
             return None
@@ -313,12 +319,12 @@ def dump(
         exclude=exclude,
     )
     matcher = config.globster()
-    with h5.File(fspath, "r") as f:
-        data = {
-            key: h5.info(value).dump(attributes=config.attributes)
-            for key, value in h5.h5iter(f)
-            if matcher(key) and config.wants(value)
-        }
+    file_info = h5.FileInfo.from_fspath(fspath)
+    data = {
+        d["key"]: d
+        for d in file_info.dump_gen(attributes=config.attributes)
+        if config.wants_h5type(d["h5type"]) and matcher(d["key"])
+    }
     if json_:
         _print_json(data)
     else:
@@ -342,7 +348,7 @@ def dump(
     "datasets",
     is_flag=True,
     default=False,
-    help="dump datasets",
+    help="include datasets",
 )
 @click.option(
     "-a",
@@ -351,7 +357,7 @@ def dump(
     "attributes",
     is_flag=True,
     default=False,
-    help="dump attributes",
+    help="include attributes",
 )
 @click.option(
     "-g",
@@ -359,7 +365,7 @@ def dump(
     "groups",
     is_flag=True,
     default=False,
-    help="dump groups",
+    help="groups (always shown; alone: no datasets)",
 )
 def tree(
     fspath: str,
@@ -373,8 +379,10 @@ def tree(
         datasets=datasets, attributes=attributes, groups=groups
     )
     file_info = h5.FileInfo.from_fspath(fspath)
+    # groups are the tree's structure, so they're always kept (`-g` alone
+    # means "no datasets"); otherwise `-d` would drop nested datasets
     data = file_info.dict(
-        attributes=config.attributes, datasets=config.datasets, groups=config.groups
+        attributes=config.attributes, datasets=config.datasets, groups=True
     )
     if json_:
         _print_json(data)
@@ -408,7 +416,7 @@ def _keys(fspath: str, clicfg: H5CliConfig) -> list[str]:
     "datasets",
     is_flag=True,
     default=False,
-    help="dump datasets",
+    help="include datasets",
 )
 @click.option(
     "-g",
@@ -416,7 +424,7 @@ def _keys(fspath: str, clicfg: H5CliConfig) -> list[str]:
     "groups",
     is_flag=True,
     default=False,
-    help="dump groups",
+    help="include groups",
 )
 def keys(
     fspath: str,
@@ -440,7 +448,7 @@ def keys(
     "datasets",
     is_flag=True,
     default=False,
-    help="dump datasets",
+    help="include datasets",
 )
 @click.option(
     "-g",
@@ -448,7 +456,7 @@ def keys(
     "groups",
     is_flag=True,
     default=False,
-    help="dump groups",
+    help="include groups",
 )
 @click.option(
     "-j",
@@ -602,7 +610,7 @@ def lsg(
     "datasets",
     is_flag=True,
     default=False,
-    help="dump datasets",
+    help="include datasets",
 )
 @click.option(
     "-g",
@@ -610,7 +618,7 @@ def lsg(
     "groups",
     is_flag=True,
     default=False,
-    help="dump groups",
+    help="include groups",
 )
 def attrs(
     fspath: str,

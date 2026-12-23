@@ -110,14 +110,14 @@ def test_tree_json_serializes_numpy_bool_attr(
 
 
 @pytest.mark.parametrize(
-    ("flags", "has_attrs", "has_datasets", "has_groups"),
+    ("flags", "has_attrs", "has_datasets"),
     [
-        ((), True, True, True),
-        (("-a",), True, True, True),  # -a alone -> all kinds, w/ attrs
-        (("-d", "-a"), True, True, False),
-        (("-d",), False, True, False),
-        (("-g",), False, False, True),
-        (("-d", "-g"), False, True, True),
+        ((), True, True),  # no flags -> everything
+        (("-a",), True, True),  # -a alone -> all kinds, w/ attrs
+        (("-d",), False, True),
+        (("-g",), False, False),
+        (("-d", "-g"), False, True),
+        (("-d", "-a"), True, True),
     ],
 )
 def test_tree_flags(
@@ -127,15 +127,18 @@ def test_tree_flags(
     *,
     has_attrs: bool,
     has_datasets: bool,
-    has_groups: bool,
 ) -> None:
     filepath = h5testing.make_test_hdf5_file(tmp_path / "test.h5")
     result = runner.invoke(cli, ["tree", *flags, filepath])
     assert result.exit_code == 0, result.output
     data = json.loads(result.output)
+    nested = data["groups"]["a_subgroup"]
+    # groups are the tree's structure -> always present
+    assert "aa_subsubgroup" in nested["groups"]
     assert bool(data["attrs"]) is has_attrs
     assert bool(data["datasets"]) is has_datasets
-    assert bool(data["groups"]) is has_groups
+    # datasets inside subgroups too (not just the root's)
+    assert bool(nested["datasets"]) is has_datasets
 
 
 @pytest.mark.parametrize(
