@@ -134,14 +134,18 @@ class H5CliConfig:
 
     def filter_is_none(self) -> bool:
         """Check if filter is None"""
-        return (self.include is None or self.include == ("**/*",)) and (
-            self.exclude is None
-        )
+        return (self.include is None or self.include == ("**/*",)) and not self.exclude
 
     def globster(self) -> Matcher:
-        if self.include is None and self.exclude is None:
+        if self.filter_is_none():
             return true
-        return make_globster(self.include or ("**/*",), self.exclude)
+        return make_globster(self.include or ("**/*",), self.exclude or None)
+
+    def wants(self, obj: h5.Group | h5.Dataset) -> bool:
+        """Check if the object's kind (group/dataset) was selected"""
+        return (self.groups and isinstance(obj, h5.Group)) or (
+            self.datasets and isinstance(obj, h5.Dataset)
+        )
 
     def matcher(self) -> Matcher | None:
         if self.filter_is_none():
@@ -158,16 +162,19 @@ class H5CliConfig:
         include: tuple[str, ...] | None = ("**/*",),
         exclude: tuple[str, ...] | None = None,
     ) -> H5CliConfig:
-        return (
-            cls(
-                datasets=True,
-                attributes=True,
-                groups=True,
-                include=include,
-                exclude=exclude,
-            )
-            if not any((datasets, attributes, groups))
-            else cls(datasets, attributes, groups, include=include, exclude=exclude)
+        """Build config from cli flags
+
+        - `-d`/`-g` select the kinds of objects; neither selects both
+        - attributes are included with `-a`, or when no flags are given
+        """
+        no_flags = not any((datasets, attributes, groups))
+        no_kind = not (datasets or groups)
+        return cls(
+            datasets=datasets or no_kind,
+            attributes=attributes or no_flags,
+            groups=groups or no_kind,
+            include=include,
+            exclude=exclude,
         )
 
 
@@ -183,7 +190,7 @@ class H5CliConfig:
 def cli(ctx: click.Context, *, debug: bool = False, version: bool = False) -> None:
     """h5 command line interface"""
     if debug:
-        click.echo("h5-debug: on")
+        click.echo("h5-debug: on", err=True)
     if version:
         click.echo(__version__)
         sys.exit(0)
@@ -257,6 +264,7 @@ def is_hdf5(
 )
 @click.option(
     "-a",
+    "--attrs",
     "--attributes",
     "attributes",
     is_flag=True,
@@ -306,9 +314,15 @@ def dump(
     )
     matcher = config.globster()
     with h5.File(fspath, "r") as f:
-        data = {key: h5.info(value) for key, value in h5.h5iter(f) if matcher(key)}
-        data_dump = {key: value.dump() for key, value in data.items()}
-    _print_json(data_dump)
+        data = {
+            key: h5.info(value).dump(attributes=config.attributes)
+            for key, value in h5.h5iter(f)
+            if matcher(key) and config.wants(value)
+        }
+    if json_:
+        _print_json(data)
+    else:
+        console.print(data)
 
 
 @cli.command(
@@ -355,12 +369,17 @@ def tree(
     attributes: bool = False,
     groups: bool = False,
 ) -> None:
-    H5CliConfig.from_cli(datasets=datasets, attributes=attributes, groups=groups)
+    config = H5CliConfig.from_cli(
+        datasets=datasets, attributes=attributes, groups=groups
+    )
     file_info = h5.FileInfo.from_fspath(fspath)
+    data = file_info.dict(
+        attributes=config.attributes, datasets=config.datasets, groups=config.groups
+    )
     if json_:
-        _print_json(file_info.dict())
+        _print_json(data)
     else:
-        console.print(file_info)
+        console.print(data)
 
 
 def _keys(fspath: str, clicfg: H5CliConfig) -> list[str]:
@@ -603,9 +622,7 @@ def attrs(
     attrs = {}
     with h5.File(fspath) as f:
         for _h5path, h5obj in h5.h5py_obj_gen(f):
-            if (cfg.groups and isinstance(h5obj, h5.Group)) or (
-                cfg.datasets and isinstance(h5obj, h5.Dataset)
-            ):
+            if cfg.wants(h5obj):
                 attrs[h5obj.name] = {**h5obj.attrs}
     _print_json(attrs)
 

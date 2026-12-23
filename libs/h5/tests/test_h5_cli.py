@@ -107,3 +107,75 @@ def test_tree_json_serializes_numpy_bool_attr(
     assert result.exit_code == 0
     data = json.loads(result.output)
     assert data["attrs"] == {"flag": True}
+
+
+@pytest.mark.parametrize(
+    ("flags", "has_attrs", "has_datasets", "has_groups"),
+    [
+        ((), True, True, True),
+        (("-a",), True, True, True),  # -a alone -> all kinds, w/ attrs
+        (("-d", "-a"), True, True, False),
+        (("-d",), False, True, False),
+        (("-g",), False, False, True),
+        (("-d", "-g"), False, True, True),
+    ],
+)
+def test_tree_flags(
+    tmp_path: Path,
+    runner: CliRunner,
+    flags: tuple[str, ...],
+    *,
+    has_attrs: bool,
+    has_datasets: bool,
+    has_groups: bool,
+) -> None:
+    filepath = h5testing.make_test_hdf5_file(tmp_path / "test.h5")
+    result = runner.invoke(cli, ["tree", *flags, filepath])
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    assert bool(data["attrs"]) is has_attrs
+    assert bool(data["datasets"]) is has_datasets
+    assert bool(data["groups"]) is has_groups
+
+
+@pytest.mark.parametrize(
+    ("flags", "h5types", "has_attrs"),
+    [
+        ((), {"file", "group", "dataset"}, True),
+        (("-a",), {"file", "group", "dataset"}, True),
+        (("-d",), {"dataset"}, False),
+        (("-g",), {"file", "group"}, False),
+        (("-d", "-a"), {"dataset"}, True),
+    ],
+)
+def test_dump_flags(
+    tmp_path: Path,
+    runner: CliRunner,
+    flags: tuple[str, ...],
+    h5types: set[str],
+    *,
+    has_attrs: bool,
+) -> None:
+    filepath = h5testing.make_test_hdf5_file(tmp_path / "test.h5")
+    result = runner.invoke(cli, ["dump", *flags, filepath])
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    assert {d["h5type"] for d in data.values()} == h5types
+    assert any(d["attrs"] for d in data.values()) is has_attrs
+
+
+def test_dump_no_json(tmp_path: Path, runner: CliRunner) -> None:
+    filepath = h5testing.make_test_hdf5_file(tmp_path / "test.h5")
+    result = runner.invoke(cli, ["dump", "--no-json", filepath])
+    assert result.exit_code == 0, result.output
+    with pytest.raises(json.JSONDecodeError):
+        json.loads(result.output)
+    assert "/vanilla" in result.output
+
+
+def test_debug_goes_to_stderr(tmp_path: Path, runner: CliRunner) -> None:
+    filepath = h5testing.make_test_hdf5_file(tmp_path / "test.h5")
+    result = runner.invoke(cli, ["--debug", "ls", "-j", filepath])
+    assert result.exit_code == 0, result.output
+    assert "h5-debug" in result.stderr
+    assert "/vanilla" in json.loads(result.stdout)
