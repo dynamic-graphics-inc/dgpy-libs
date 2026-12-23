@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
+import typing as t
+
 from collections import Counter
 from os import path
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import pytest
 
 from shellfish import sh
 
-if TYPE_CHECKING:
+if t.TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
 

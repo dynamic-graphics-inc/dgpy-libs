@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import typing as t
+
 from collections import Counter
 from pprint import pformat
-from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -20,7 +21,7 @@ from shellfish import (
 from shellfish.aios import _path as aiospath
 from shellfish.fs import _async as fs_async, promises as fsp
 
-if TYPE_CHECKING:
+if t.TYPE_CHECKING:
     from types import ModuleType
 
 modules = [
@@ -46,7 +47,7 @@ def _test_module_members_missing_from_all(mod: ModuleType) -> None:
     )
 
 
-def _is_defined_under_shellfish(member: Any, mod: ModuleType = shellfish) -> bool:
+def _is_defined_under_shellfish(member: t.Any, mod: ModuleType = shellfish) -> bool:
     if not hasattr(member, "__module__"):
         return False
     mod_name = member.__module__

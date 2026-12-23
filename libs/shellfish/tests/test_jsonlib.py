@@ -5,10 +5,10 @@ import dataclasses
 import importlib.util
 import json as pyjson
 import math
+import typing as t
 
 from datetime import date, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, NamedTuple
 from uuid import UUID
 
 import pytest
@@ -17,16 +17,16 @@ from pydantic import BaseModel
 
 from shellfish._lib import jsonlib
 
-if TYPE_CHECKING:
+if t.TYPE_CHECKING:
     from collections.abc import Callable
 
 _HAS_ORJSON = importlib.util.find_spec("orjson") is not None
 
 
-class _Impl(NamedTuple):
+class _Impl(t.NamedTuple):
     dumps: Callable[..., str]
     dumpb: Callable[..., bytes]
-    loads: Callable[[bytes | str], Any]
+    loads: Callable[[bytes | str], t.Any]
 
 
 @pytest.fixture(

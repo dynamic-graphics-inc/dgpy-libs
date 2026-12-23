@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import asyncio
+import typing as t
 
 from contextlib import suppress
 from functools import cache, lru_cache
@@ -28,13 +29,6 @@ from subprocess import (
     run,
 )
 from time import time
-from typing import (
-    IO,
-    TYPE_CHECKING,
-    Any,
-    AnyStr,
-    Literal,
-)
 from warnings import warn
 
 from shellfish import fs, sp
@@ -186,7 +180,7 @@ from shellfish.osfs import LIN as _LIN, WIN as _WIN
 from shellfish.process import is_win
 from shellfish.stdio import Stdio as Stdio
 
-if TYPE_CHECKING:
+if t.TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Sequence
 
     from shellfish._types import (
@@ -471,7 +465,7 @@ def decode_stdio_bytes(stdio_bytes: str | bytes, *, lf: bool = True) -> str:
     return text.replace("\r\n", "\n") if lf else text
 
 
-def pstdout(proc: CompletedProcess[AnyStr]) -> str:
+def pstdout(proc: CompletedProcess[t.Any]) -> str:
     """Get the STDOUT as a string from a subprocess
 
     Args:
@@ -486,7 +480,7 @@ def pstdout(proc: CompletedProcess[AnyStr]) -> str:
     return decode_stdio_bytes(proc.stdout)
 
 
-def pstderr(proc: CompletedProcess[AnyStr]) -> str:
+def pstderr(proc: CompletedProcess[t.Any]) -> str:
     """Get the STDERR as a string from a subprocess
 
     Args:
@@ -501,7 +495,7 @@ def pstderr(proc: CompletedProcess[AnyStr]) -> str:
     return decode_stdio_bytes(proc.stderr)
 
 
-def pstdout_pstderr(proc: CompletedProcess[AnyStr]) -> tuple[str, str]:
+def pstdout_pstderr(proc: CompletedProcess[t.Any]) -> tuple[str, str]:
     """Get the STDOUT and STDERR as strings from a subprocess
 
     Args:
@@ -531,7 +525,7 @@ def utf8_string(val: str | bytes | bytearray) -> str:
     return val
 
 
-def flatten_args(*args: Any | list[Any]) -> list[str]:
+def flatten_args(*args: t.Any | list[t.Any]) -> list[str]:
     """Flatten possibly nested iterables of sequences to a list of strings
 
     Examples:
@@ -862,10 +856,10 @@ def _decode_output(data: bytes | None, encoding: str, errors: str) -> str | None
 async def run_async(
     args: PopenArgs,
     *,
-    stdin: IO[AnyStr] | int | None = None,
+    stdin: t.IO[t.Any] | int | None = None,
     input: str | bytes | None = None,
-    stdout: IO[AnyStr] | int | None = None,
-    stderr: IO[AnyStr] | int | None = None,
+    stdout: t.IO[t.Any] | int | None = None,
+    stderr: t.IO[t.Any] | int | None = None,
     capture_output: bool = False,
     shell: bool = False,
     cwd: FsPath | None = None,
@@ -875,9 +869,9 @@ async def run_async(
     errors: str | None = None,
     text: bool = False,
     env: dict[str, str] | None = None,
-    universal_newlines: Literal[True] | None = None,
-    **other_popen_kwargs: Any,
-) -> CompletedProcess[Any]:
+    universal_newlines: t.Literal[True] | None = None,
+    **other_popen_kwargs: t.Any,
+) -> CompletedProcess[t.Any]:
     """Run a subprocess with asyncio, like `subprocess.run`
 
     The output is bytes. With `text`, `universal_newlines`, `encoding` or

@@ -5,16 +5,16 @@ import asyncio
 import subprocess
 import sys
 import time
+import typing as t
 
 from os import path
-from typing import TYPE_CHECKING
 
 import pytest
 
 from shellfish import fs, sh
 from shellfish.done import DoneError
 
-if TYPE_CHECKING:
+if t.TYPE_CHECKING:
     from pathlib import Path
 
 PWD = path.split(path.realpath(__file__))[0]

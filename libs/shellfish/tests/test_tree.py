@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import os
-
-from typing import TYPE_CHECKING
+import typing as t
 
 from shellfish import sh
 
-if TYPE_CHECKING:
+if t.TYPE_CHECKING:
     from pathlib import Path
 
 EXPECTED = """

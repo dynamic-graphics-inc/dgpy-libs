@@ -1,15 +1,15 @@
 from __future__ import annotations
 
 import json
+import typing as t
 
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import pytest
 
 from shellfish import fs
 
-if TYPE_CHECKING:
+if t.TYPE_CHECKING:
     from collections.abc import AsyncIterable, Awaitable, Callable, Iterable
 
 _FILEPATH = Path(__file__).resolve()

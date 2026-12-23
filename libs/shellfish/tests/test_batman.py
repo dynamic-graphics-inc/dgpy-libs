@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import sys
+import typing as t
 
 from os import path
 from subprocess import CompletedProcess
-from typing import Any
 
 import pytest
 
@@ -31,9 +31,9 @@ class TestBatman:
     def test_bat_uses_cmd_call_for_shell_false(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        calls: dict[str, Any] = {}
+        calls: dict[str, t.Any] = {}
 
-        def fake_run(**kwargs: Any) -> CompletedProcess[str]:
+        def fake_run(**kwargs: t.Any) -> CompletedProcess[str]:
             calls.update(kwargs)
             return CompletedProcess(kwargs["args"], 0, stdout="", stderr="")
 

@@ -182,6 +182,8 @@ lint.per-file-ignores."libs/shellfish/tests/*" = [
 ]
 lint.flake8-boolean-trap.extend-allowed-calls = [ "pydantic.Field" ]
 lint.flake8-errmsg.max-string-length = 20
+lint.flake8-import-conventions.banned-from = [ "typing" ]
+lint.flake8-import-conventions.extend-aliases.typing = "t"
 lint.isort.combine-as-imports = true
 lint.isort.known-first-party = [
   "aiopen",

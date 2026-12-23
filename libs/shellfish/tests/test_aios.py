@@ -1,14 +1,15 @@
 from __future__ import annotations
 
+import typing as t
+
 from os import stat_result as os_stat_result
-from typing import TYPE_CHECKING
 
 import pytest
 
 from shellfish import sh
 from shellfish.aios import scandir as aioscandir
 
-if TYPE_CHECKING:
+if t.TYPE_CHECKING:
     from pathlib import Path
 
 

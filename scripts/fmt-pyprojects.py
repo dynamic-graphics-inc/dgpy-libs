@@ -7,12 +7,13 @@
 # ///
 from __future__ import annotations
 
+import typing as t
+
 from subprocess import run
-from typing import TYPE_CHECKING
 
 from ry import glob
 
-if TYPE_CHECKING:
+if t.TYPE_CHECKING:
     from pathlib import Path
 
 echo = print

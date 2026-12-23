@@ -2,16 +2,16 @@
 from __future__ import annotations
 
 import string
+import typing as t
 
 from os import getcwd, makedirs, path
 from os.path import sep
 from pathlib import Path
 from random import choice as rand_choice, randint
-from typing import TYPE_CHECKING
 
 from shellfish.fs import write_str
 
-if TYPE_CHECKING:
+if t.TYPE_CHECKING:
     from shellfish._types import FsPath
 
 __all__ = (
