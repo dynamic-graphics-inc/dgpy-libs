@@ -89,16 +89,7 @@ ruff +ARGS=".":
 
 # mypy (per-lib b/c each lib has a `tests` package)
 mypy:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    uv run mypy --version
-    libs=(aiopen asyncify dgpylibs dgpytest fmts h5 jsonbourne lager listless requires shellfish)
-    srcs=()
-    for lib in "${libs[@]}"; do srcs+=("libs/$lib/src/$lib"); done
-    for lib in "${libs[@]}"; do
-        echo "--- mypy: $lib"
-        uv run mypy --show-error-codes --config-file pyproject.toml "${srcs[@]}" "libs/$lib/tests"
-    done
+    uv run python scripts/mypy-libs.py
 
 # pyrefly typecheck
 pyrefly *ARGS:

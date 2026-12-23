@@ -7,11 +7,21 @@ import pytest
 
 import h5
 
-from h5._info import DatasetInfo, FileInfo, GroupInfo
+from h5._info import (
+    DatasetInfo,
+    DatasetInfoDict,
+    FileInfo,
+    FileInfoDumpDict,
+    GroupInfo,
+    GroupInfoDumpDict,
+)
 from h5.testing import make_test_hdf5_file
 
 if TYPE_CHECKING:
     from pathlib import Path
+    from typing import TypeAlias
+
+    _H5DumpDict: TypeAlias = FileInfoDumpDict | GroupInfoDumpDict | DatasetInfoDict
 
 array = np.array
 
@@ -181,6 +191,14 @@ h5_test_file_info = FileInfo(
 )
 
 
+def test_h5_info_h5py_file_is_file_info(tmp_path: Path) -> None:
+    filepath = make_test_hdf5_file(tmp_path / "test.h5")
+    with h5.File(filepath, "r") as f:
+        assert isinstance(h5.info(f), FileInfo)
+        assert isinstance(h5.info(f["a_subgroup"]), GroupInfo)
+        assert isinstance(h5.info(f["vanilla"]), DatasetInfo)
+
+
 def test_h5_info_objects(tmp_path: Path) -> None:
     filepath = tmp_path / "test.h5"
     make_test_hdf5_file(filepath)
@@ -217,22 +235,22 @@ class TestH5FileInfoObj:
 
     def test_getitem_raises(self) -> None:
         with pytest.raises(KeyError):
-            h5_test_file_info.get("nonexistent")
+            h5_test_file_info["nonexistent"]
 
     def test_get(self) -> None:
         vanilla_dataset = h5_test_file_info.datasets["vanilla"]
         assert h5_test_file_info.get("vanilla") == vanilla_dataset
-        assert (
-            h5_test_file_info.get("nonexistent", default=vanilla_dataset)
-            is vanilla_dataset
-        )
+        assert h5_test_file_info.get("nonexistent") is None
+        assert h5_test_file_info.get("nonexistent", vanilla_dataset) is vanilla_dataset
+        assert h5_test_file_info.get("nonexistent", 123) == 123
 
-        with pytest.raises(TypeError):
-            assert h5_test_file_info.get("nonexistent", default=123)  # type: ignore[arg-type]
+    def test_get_empty_group_default(self) -> None:
+        # empty groups are falsy (`__len__` == 0); must still be returned
+        empty = GroupInfo(groups={}, attrs={}, datasets={}, key="/e", h5type="group")
+        assert h5_test_file_info.get("nonexistent", empty) is empty
 
     def test_dump_gen(self) -> None:
-        list_dump_gen = list(h5_test_file_info.dump_gen(attributes=False))
-        dump_gen_expected = [
+        dump_gen_expected: list[_H5DumpDict] = [
             {
                 "h5type": "file",
                 "fspath": "test.h5",
@@ -398,14 +416,69 @@ class TestH5FileInfoObj:
                 "chunks": None,
             },
         ]
-        dump_gen_expected_no_attrs: list[dict[str, object]] = [
-            {k: v if k != "attrs" else {} for k, v in d.items()}  # type: ignore[attr-defined]
-            for d in dump_gen_expected
+        # use np.testing.assert_equal for comparing structures w/ numpy arrays
+        np.testing.assert_equal(list(h5_test_file_info.dump_gen()), dump_gen_expected)
+        assert list(h5_test_file_info.dump_gen(attributes=False)) == [
+            d | {"attrs": {}} for d in dump_gen_expected
         ]
-        assert list_dump_gen == dump_gen_expected_no_attrs
 
     def test_setitem_type_error(self) -> None:
         with pytest.raises(
             TypeError, match=r"must be one of \('GroupInfo', 'DatasetInfo'\)"
         ):
             h5_test_file_info["vanilla"] = 123  # type: ignore[assignment]
+
+
+def test_h5_info_in_memory_file() -> None:
+    import io
+
+    with h5.File(io.BytesIO(), "w") as f:
+        f.create_dataset("d", data=np.zeros(3))
+        file_info = h5.info(f)
+        assert isinstance(file_info, FileInfo)
+        assert file_info.fssize == f.id.get_filesize()
+        assert "d" in file_info.datasets
+
+
+def test_group_info_from_fspath(tmp_path: Path) -> None:
+    filepath = make_test_hdf5_file(tmp_path / "test.h5")
+    group_info = GroupInfo.from_fspath(filepath)
+    assert isinstance(group_info, GroupInfo)
+    assert group_info.key == "/"
+    assert "a_subgroup" in group_info.groups
+    assert group_info["a_subgroup"] is group_info.groups["a_subgroup"]
+
+
+def test_info_unknown_type(tmp_path: Path) -> None:
+    filepath = tmp_path / "named-type.h5"
+    with h5.File(filepath, "w") as f:
+        f["named_type"] = np.dtype("f8")
+        with pytest.raises(TypeError, match="Unknown type"):
+            h5.info(f["named_type"])
+
+
+def test_info_paths_and_unnumpy() -> None:
+    root_dataset = h5_test_file_info.datasets["root_dataset"]
+    assert root_dataset.name == "/root_dataset"
+    assert root_dataset.basename == "root_dataset"
+    assert root_dataset.dirname == "/"
+
+    subgroup = h5_test_file_info.groups["a_subgroup"]
+    assert subgroup.basename == "a_subgroup"
+    assert subgroup.dirname == "/"
+
+    file_info = FileInfo(
+        fspath="some/dir/test.h5",
+        fssize=0,
+        key="/",
+        groups={},
+        attrs={"arr": np.array([1, 2]), "s": "v"},
+        datasets={},
+        h5type="file",
+    )
+    assert file_info.basename == "test.h5"
+    assert file_info.dirname == "some/dir"
+    assert file_info.attributes_unnumpy() == {"arr": [1, 2], "s": "v"}
+
+    file_info.name = "/renamed"
+    assert file_info.key == "/renamed"

@@ -4,7 +4,7 @@ requires = [ "uv-build>=0.8,<0.15" ]
 
 [project]
 name = "h5"
-version = "0.13.0"
+version = "0.14.0"
 description = "H5py utils"
 readme = "README.md"
 keywords = [ "h5", "h5py", "hdf5", "numpy" ]
@@ -23,8 +23,9 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = [
-  "h5py>=3.7",
+  "h5py>=3.11",
   "numpy>=1.23.2",
+  "typing-extensions>=4.5,<5; python_version<'3.13'",
 ]
 optional-dependencies.all = [
   "h5[cli,ry]",
@@ -41,10 +42,7 @@ urls.Repository = "https://github.com/dynamic-graphics-inc/dgpy-libs"
 scripts.h5 = "h5.cli:main"
 
 [dependency-groups]
-dev = [
-  "pytest>=8.4",
-  "pytest-cov>=6.1.1",
-]
+dev = [ "pytest>=9.2", "pytest-cov>=7.1" ]
 
 [tool.hatch]
 metadata.allow-direct-references = true
@@ -61,7 +59,7 @@ extend = "../../pyproject.toml"
 
 [tool.pytest]
 # add cov to pytest args
-ini_options.addopts = [ "--cov=h5", "--cov-fail-under=75" ]
+ini_options.addopts = [ "--cov=h5", "--cov-fail-under=90" ]
 ini_options.markers = [ "version" ]
 ini_options.filterwarnings = [ "error" ]
 ini_options.asyncio_default_fixture_loop_scope = "function"
@@ -74,6 +72,7 @@ paths.source = [ "src/h5" ]
 report.precision = 2
 report.omit = [ "*/legacy.py" ]
 report.exclude_lines = [
+  "@abstractmethod",
   "@overload",
   "\\(Protocol\\):$",
   "class BaseAsync:",

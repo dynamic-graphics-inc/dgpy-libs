@@ -3,14 +3,12 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from functools import lru_cache
-from itertools import chain
 from os import PathLike
-from pathlib import Path
 from typing import (
     TYPE_CHECKING,
     Any,
-    TypeAlias,
     TypeGuard,
     cast,
 )
@@ -24,22 +22,16 @@ from h5py import (
     is_hdf5 as _is_hdf5,
 )
 
+from h5._deprecated import deprecated
+
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Generator, Iterable, Iterator
 
     import numpy as np
     import numpy.typing as npt
 
     from h5._types import FsPath, H5pyAttributesDict
 
-
-_GroupLike: TypeAlias = Group | File
-# TODO: this might be unused?
-h5py_obj_types = {
-    "d": "dataset",
-    "f": "file",
-    "g": "group",
-}
 
 __all__ = (
     "AttributeManager",
@@ -83,7 +75,7 @@ __all__ = (
 
 
 def is_fspath(path: Any) -> TypeGuard[FsPath]:
-    return isinstance(path, str | Path | PathLike)
+    return isinstance(path, str | PathLike)
 
 
 def is_hdf5(path: FsPath) -> bool:
@@ -91,42 +83,19 @@ def is_hdf5(path: FsPath) -> bool:
     return bool(_is_hdf5(str(path)))
 
 
-def is_h5py_group(obj: Any) -> TypeGuard[Group]:
-    """h5py.Group type guard"""
-    return isinstance(obj, Group)
-
-
-def is_h5py_file(obj: Any) -> TypeGuard[File]:
-    """h5py.File type guard"""
-    return isinstance(obj, File)
-
-
-def is_h5py_dataset(obj: Any) -> TypeGuard[Dataset]:
-    """h5py.Dataset type guard"""
-    return isinstance(obj, Dataset)
-
-
 def is_group(obj: Any) -> TypeGuard[Group]:
-    """h5py.Group type guard"""
-    return is_h5py_group(obj)
-
-
-def is_group_like(obj: Any) -> TypeGuard[_GroupLike]:
-    return not isinstance(obj, str | bytes) and isinstance(obj, Group | File)
+    """h5py.Group type guard (`h5py.File` is a `h5py.Group` too)"""
+    return isinstance(obj, Group)
 
 
 def is_file(obj: Any) -> TypeGuard[File]:
     """h5py.File type guard"""
-    return is_h5py_file(obj)
+    return isinstance(obj, File)
 
 
 def is_dataset(obj: Any) -> TypeGuard[Dataset]:
     """h5py.Dataset type guard"""
-    return is_h5py_dataset(obj)
-
-
-def _leading_slash(string: str) -> str:
-    return f"/{string}"
+    return isinstance(obj, Dataset)
 
 
 @lru_cache(maxsize=128)
@@ -149,393 +118,272 @@ def fmt_h5_path(head: str, tail: str) -> str:
 
 
 def as_h5py_obj(obj: File | Group | FsPath) -> File | Group:
-    """Convert a path or h5py object to an h5py object"""
-    if is_group_like(obj):
+    """Convert a path or h5py object to an h5py object
+
+    NOTE: a path is opened (read-only) and NOT closed; prefer `h5.File` as a
+    context manager.
+    """
+    if is_group(obj):
         return obj
     return File(obj, "r")
+
+
+@contextmanager
+def _opened(h5_obj: FsPath | File | Group) -> Generator[File | Group]:
+    """Yield the h5py object; a fspath is opened read-only (and closed after)"""
+    if isinstance(h5_obj, str | PathLike):
+        with File(h5_obj, "r") as f:
+            yield f
+    else:
+        yield h5_obj
+
+
+def _walk(
+    obj: Group | Dataset, path: str, *, root: bool, seen: set[Any]
+) -> Iterator[tuple[str, Group | Dataset]]:
+    """Pre-order walk; paths are the paths traversed (parent path + key)
+
+    A group already walked (hard links can make cycles, e.g. `f["loop"] = f`)
+    is skipped, like `h5py.Group.visit` does
+    """
+    if isinstance(obj, Group):
+        if obj.id in seen:
+            return
+        seen.add(obj.id)
+    if root:
+        yield path, obj
+    if isinstance(obj, Group):
+        for key, item in obj.items():
+            yield from _walk(item, fmt_h5_path(path, key), root=True, seen=seen)
 
 
 def h5py_obj_gen(
     h5py_obj: File | Group, h5_path: str = "", *, root: bool = True
 ) -> Iterable[tuple[str, Dataset | Group | File]]:
-    """Recursive h5 dataset/group generator.
+    """Recursive (h5-path, h5py-object) generator (pre-order)
 
     Args:
-        h5py_obj: h5-h5py group object
-        h5_path: path so far (Default value = "")
-        root: if True, yield the root path (Default value = True)
+        h5py_obj: h5py file/group
+        h5_path: path to start from (absolute, or relative to `h5py_obj`);
+            defaults to `h5py_obj` itself
+        root: if True, yield the starting object itself (Default value = True)
 
     Returns:
-        Generator that yields tuples; (h5-path, h5py.AttributeManager)
+        Generator that yields tuples; (h5-path, h5py.Group | h5py.Dataset)
 
     """
-    if root:
-        yield (str(h5py_obj.name), h5py_obj)
-    yield from chain(  # Chain of generators into one generator
-        (  # Generator object if the current h5py object is a Dataset or Group
-            (fmt_h5_path(h5_path, key), item) for key, item in h5py_obj.items()
-        ),
-        *(  # Unpack a generator that generates generators recursively
-            h5py_obj_gen(item, str(item.name), root=False)
-            for item in h5py_obj.values()
-            if isinstance(item, Group)
-        ),
-    )
+    start = h5py_obj[h5_path] if h5_path else h5py_obj
+    yield from _walk(start, str(start.name), root=root, seen=set())
 
 
 def h5py_obj_keys_gen(
     h5py_obj: File | Group, h5_path: str = "", *, root: bool = True
 ) -> Iterable[str]:
-    """Recursive h5 dataset generator.
-
-    Args:
-        h5py_obj: h5-h5py group object
-        h5_path: path so far (Default value = "")
-        root: if True, yield the root path (Default value = True)
-
-    Returns:
-        Generator that yields tuples; (h5-path, h5py.AttributeManager)
-
-    """
-    if root:
-        yield str(h5py_obj.name)
-    yield from chain(  # Chain of generators into one generator
-        (  # Generator object if the current h5py object is a Dataset or Group
-            item.name for item in h5py_obj.values()
-        ),
-        *(  # Unpack a generator that generates generators recursively
-            h5py_obj_keys_gen(item, h5_path or str(item.name), root=False)
-            # fmt_h5_path(h5_path, key))
-            for item in h5py_obj.values()
-            if isinstance(item, Group)
-        ),
-    )
-
-
-def keys(h5_obj: FsPath | File | Group, h5_path: str = "") -> Iterable[str]:
-    if isinstance(h5_obj, str | Path | PathLike):
-        with File(h5_obj, "r") as h5_file:
-            yield from h5py_obj_keys_gen(h5_file, h5_path=h5_path)
-    else:
-        yield from h5py_obj_keys_gen(h5_obj, h5_path=h5_path)
-
-
-def items(
-    h5_obj: FsPath | File | Group, h5_path: str = ""
-) -> Iterable[tuple[str, Dataset | Group]]:
-    if isinstance(h5_obj, str | Path | PathLike):
-        with File(h5_obj, "r") as h5_file:
-            yield from h5py_obj_gen(h5_file, h5_path=h5_path)
-    else:
-        yield from h5py_obj_gen(h5_obj, h5_path=h5_path)
-
-
-def h5iter(
-    h5_obj: FsPath | File | Group, h5_path: str = ""
-) -> Iterable[tuple[str, Dataset | Group]]:
-    yield from items(h5_obj, h5_path=h5_path)
+    """Recursive h5-path generator; see `h5py_obj_gen`"""
+    for path, _obj in h5py_obj_gen(h5py_obj, h5_path, root=root):
+        yield path
 
 
 def h5py_obj_groups_gen(
     h5py_obj: File | Group, h5_path: str = "", *, root: bool = True
 ) -> Iterable[tuple[str, Group]]:
-    """Recursive h5 groups generator.
-
-    Args:
-        h5py_obj: h5-h5py group object
-        h5_path: path so far (Default value = "")
-        root: if True, yield the root path (Default value = True)
-
-    Returns:
-        Generator that yields tuples; (h5-path, h5py.AttributeManager)
-
-    """
-    if root:
-        yield str(h5py_obj.name), h5py_obj
-    yield from chain(  # Chain of generators into one generator
-        (  # Generator object if the current h5py object is a Dataset or Group
-            (fmt_h5_path(h5_path, key), item)
-            for key, item in h5py_obj.items()
-            if isinstance(item, Group | File)
-        ),
-        *(  # Unpack a generator that generates generators recursively
-            h5py_obj_groups_gen(item, fmt_h5_path(h5_path, key), root=False)
-            for key, item in h5py_obj.items()
-            if isinstance(item, Group | File)
-        ),
-    )
-
-
-def groups_gen_from_fspath(
-    fspath: FsPath, h5_path: str = ""
-) -> Iterable[tuple[str, Group]]:
-    """Given a fspath to an h5, yield (h5-path, h5py.Dataset) tuples
-
-    Args:
-        fspath (FsPath): fspath to h5 format file
-        h5_path (str, optional): h5 path to start from. Defaults to "".
-
-    Returns:
-        Generator that yields tuples of the form (h5-path, h5py.AttributeManager) tuples
-
-    """
-    with File(str(fspath), mode="r") as f:
-        yield from h5py_obj_groups_gen(f, h5_path)
+    """Recursive (h5-path, h5py.Group) generator; see `h5py_obj_gen`"""
+    for path, obj in h5py_obj_gen(h5py_obj, h5_path, root=root):
+        if isinstance(obj, Group):
+            yield path, obj
 
 
 def h5py_obj_attrs_gen(
     h5py_obj: File | Group, h5_path: str = "", *, root: bool = True
 ) -> Iterable[tuple[str, AttributeManager]]:
-    """Recursive h5py.AttributeManager generator.
-
-    Args:
-        h5py_obj: h5-h5py group object
-        h5_path: path so far (Default value = "")
-        root: if True, yield the root path (Default value = True)
-
-    Returns:
-        Generator that yields tuples; (h5-path, h5py.AttributeManager)
-
-    """
-    if root:
-        yield (str(h5py_obj.name), h5py_obj.attrs)
-
-    yield from chain(  # Chain of generators into one generator
-        (  # Generator object if the current h5py object is a Dataset or Group
-            (fmt_h5_path(h5_path, key), item.attrs)
-            for key, item in h5py_obj.items()
-            if isinstance(item, Dataset | Group)
-        ),
-        *(  # Unpack a generator that generates generators recursively
-            h5py_obj_attrs_gen(item, fmt_h5_path(h5_path, key), root=False)
-            for key, item in h5py_obj.items()
-            if isinstance(item, Group)
-        ),
-    )
-
-
-def attrs_gen_from_fspath(
-    fspath: FsPath, h5_path: str = ""
-) -> Iterable[tuple[str, AttributeManager]]:
-    """Given a fspath to an h5, yield (h5-path, h5py.Dataset) tuples
-
-    Args:
-        fspath (FsPath): fspath to h5 format file
-        h5_path (str, optional): h5 path to start from. Defaults to "".
-
-    Returns:
-        Generator that yields tuples of the form (h5-path, h5py.AttributeManager) tuples
-
-    """
-    with File(str(fspath), mode="r") as f:
-        yield from h5py_obj_attrs_gen(f, h5_path)
+    """Recursive (h5-path, h5py.AttributeManager) generator; see `h5py_obj_gen`"""
+    for path, obj in h5py_obj_gen(h5py_obj, h5_path, root=root):
+        if obj is not None:  # h5py gives `None` for broken soft links
+            yield path, obj.attrs
 
 
 def h5py_obj_dataset_gen(
     h5py_obj: File | Group, h5_path: str = ""
 ) -> Iterable[tuple[str, Dataset]]:
-    """Recursive h5 dataset generator.
-
-    Given an h5 group, which is what one gets after loading an h5 file
-    via h5py, this function yields tuples containing (1.) a path (h5_path) to
-    a dataset in the group, and (2.) the dataset itself as a numpy array.
-
-    Args:
-        h5py_obj: h5-h5py group object
-        h5_path: path so far (Default value = "")
-
-    Returns:
-        Generator that yields tuples; (h5-path, h5py.Dataset)
-
-    """
-    return chain(  # Chain of generators into one generator
-        (  # Generator object if the current h5py object is a Dataset
-            (str(item.name), item)
-            for item in h5py_obj.values()
-            if isinstance(item, Dataset)
-        ),
-        *(  # Unpack a generator that generates generators recursively
-            h5py_obj_dataset_gen(item, h5_path or str(item.name))
-            for item in h5py_obj.values()
-            if isinstance(item, Group)
-        ),
-    )
+    """Recursive (h5-path, h5py.Dataset) generator; see `h5py_obj_gen`"""
+    for path, obj in h5py_obj_gen(h5py_obj, h5_path):
+        if isinstance(obj, Dataset):
+            yield path, obj
 
 
-def keys_list(h5py_obj: File | Group | FsPath) -> list[str]:
-    """Return a list of all keys/paths for an h5py object.
-
-    Args:
-        h5py_obj: h5-h5py group object
-
-    Returns:
-        Generator that yields tuples; (h5-path, h5py.Dataset)
-
-    """
-    if is_group(h5py_obj):
-        keys = [str(h5py_obj.name)]
-        h5py_obj.visit(lambda key: keys.append(_leading_slash(key)))
-        return keys
-    with File(str(h5py_obj), mode="r") as f:
-        return keys_list(f)
+def keys(h5_obj: FsPath | File | Group, h5_path: str = "") -> Iterable[str]:
+    """Return a generator that yields all HDF5-paths"""
+    with _opened(h5_obj) as h5py_obj:
+        yield from h5py_obj_keys_gen(h5py_obj, h5_path=h5_path)
 
 
-def groups_keys_list(h5py_obj: File | Group | FsPath) -> list[str]:
-    if is_group(h5py_obj):
-        keys: list[str] = [str(h5py_obj.name)]
-
-        def _fn(key: str, value: File | Group | Dataset) -> None:
-            if is_h5py_group(value):
-                keys.append(_leading_slash(key))
-
-        h5py_obj.visititems(_fn)
-        return keys
-
-    with File(str(h5py_obj), mode="r") as f:
-        return groups_keys_list(f)
-
-
-def datasets_keys_list(h5py_obj: File | Group | FsPath) -> list[str]:
-    """Return a list of all keys/paths for an h5py object.
-
-    Args:
-        h5py_obj: h5-h5py group object
-
-    Returns:
-        Generator that yields tuples; (h5-path, h5py.Dataset)
-
-    """
-    if is_group(h5py_obj):
-        keys = []
-
-        def _fn(key: str, value: File | Group | Dataset) -> None:
-            if is_h5py_dataset(value):
-                keys.append(_leading_slash(key))
-
-        h5py_obj.visititems(_fn)
-        return keys
-    with File(str(h5py_obj), mode="r") as f:
-        return datasets_keys_list(f)
-
-
-def datasets_gen_from_fspath(
-    fspath: str, h5_path: str = ""
-) -> Iterable[tuple[str, Dataset]]:
-    """Given a fspath to an h5, yield (h5-path, h5py.Dataset) tuples
-
-    Args:
-        fspath (str): fspath to h5 format file
-        h5_path (str, optional): h5 path to start from. Defaults to "".
-
-    Returns:
-        Generator that yields tuples of the form (h5-path, h5py.Dataset) tuples
-
-    """
-    with File(fspath, mode="r") as h5_obj:
-        yield from h5py_obj_dataset_gen(h5_obj, h5_path=h5_path)
+def items(
+    h5_obj: FsPath | File | Group, h5_path: str = ""
+) -> Iterable[tuple[str, Dataset | Group]]:
+    """Return a generator that yields tuples with: (HDF5-path, Group | Dataset)"""
+    with _opened(h5_obj) as h5py_obj:
+        yield from h5py_obj_gen(h5py_obj, h5_path=h5_path)
 
 
 def datasets(
     h5_obj: FsPath | File | Group, h5_path: str = ""
 ) -> Iterable[tuple[str, Dataset]]:
     """Return a generator that yields tuples with: (HDF5-path, Dataset)"""
-    if isinstance(h5_obj, str | Path | PathLike):
-        yield from datasets_gen_from_fspath(str(h5_obj), h5_path=h5_path)
-    else:
-        yield from h5py_obj_dataset_gen(h5_obj, h5_path=h5_path)
-
-
-def datasets_gen(
-    h5_obj: FsPath | File | Group, h5_path: str = ""
-) -> Iterable[tuple[str, Dataset]]:
-    """Return a generator that yields tuples with: (HDF5-path, Dataset)"""
-    yield from datasets(h5_obj, h5_path)
-
-
-def attrs(
-    h5_obj: FsPath | File | Group, h5_path: str = ""
-) -> Iterable[tuple[str, AttributeManager]]:
-    """Return a generator that yields tuples with: (HDF5-path, HDF5-attr)"""
-    if isinstance(h5_obj, Path | str):
-        yield from attrs_gen_from_fspath(h5_obj, h5_path=h5_path)
-
-
-def attrs_gen(
-    h5_obj: FsPath | File | Group, h5_path: str = ""
-) -> Iterable[tuple[str, AttributeManager]]:
-    """Return a generator that yields tuples with: (HDF5-path, HDF5-attr)"""
-    return attrs(h5_obj, h5_path)
+    with _opened(h5_obj) as h5py_obj:
+        yield from h5py_obj_dataset_gen(h5py_obj, h5_path=h5_path)
 
 
 def groups(
     h5_obj: FsPath | File | Group, h5_path: str = ""
 ) -> Iterable[tuple[str, Group]]:
     """Return a generator that yields tuples with: (HDF5-path, h5py.Group)"""
-    if is_group_like(h5_obj):
-        yield from h5py_obj_groups_gen(h5_obj, h5_path=h5_path)
-    else:
-        yield from groups_gen_from_fspath(str(h5_obj), h5_path=h5_path)
+    with _opened(h5_obj) as h5py_obj:
+        yield from h5py_obj_groups_gen(h5py_obj, h5_path=h5_path)
 
 
-def groups_gen(
+def attrs(
     h5_obj: FsPath | File | Group, h5_path: str = ""
-) -> Iterable[tuple[str, Group]]:
-    """Return a generator that yields tuples with: (HDF5-path, h5py.Group)"""
-    yield from groups(h5_obj=h5_obj, h5_path=h5_path)
+) -> Iterable[tuple[str, AttributeManager]]:
+    """Return a generator that yields tuples with: (HDF5-path, HDF5-attr)"""
+    with _opened(h5_obj) as h5py_obj:
+        yield from h5py_obj_attrs_gen(h5py_obj, h5_path=h5_path)
+
+
+def keys_list(h5py_obj: File | Group | FsPath) -> list[str]:
+    """Return a list of all HDF5-paths"""
+    return list(keys(h5py_obj))
+
+
+def groups_keys_list(h5py_obj: File | Group | FsPath) -> list[str]:
+    """Return a list of all group HDF5-paths"""
+    return [path for path, _group in groups(h5py_obj)]
+
+
+def datasets_keys_list(h5py_obj: File | Group | FsPath) -> list[str]:
+    """Return a list of all dataset HDF5-paths"""
+    return [path for path, _dataset in datasets(h5py_obj)]
 
 
 def datasets_dict(
     h5_obj: FsPath | File | Group, h5_path: str = ""
 ) -> dict[str, npt.NDArray[Any] | np.int8 | np.float64]:
-    """Load an HDF5 file from a fspath into a dictionary
-
-    Given a fspath this method loads an HDF5 file into a dictionary where the
-    key => value pairs are the HDF5-path => HDF5-dataset for the file. This
-    method relies on the h5_dataset_gen that is in this very module to
-    generate tuples of the form (HDF5-path, HDF5-dataset).
+    """Load all datasets into a dictionary: HDF5-path => dataset value
 
     Args:
-        h5_obj (str): Filepath to an HDF5 format file
-        h5_path (str, optional): Path to start from. Defaults to "".
+        h5_obj: fspath to an HDF5 file, or an h5py file/group
+        h5_path: path to start from; see `h5py_obj_gen`
 
     Returns:
-        Dictionary with key => value paris of HDF5-path => HDF5-dataset
+        Dictionary with key => value pairs of HDF5-path => HDF5-dataset
 
     """
-    if is_group_like(h5_obj):
+    with _opened(h5_obj) as h5py_obj:
         return {
-            h5_path: h5_dataset[()]
-            for h5_path, h5_dataset in h5py_obj_dataset_gen(h5_obj, h5_path)
-        }
-    with File(h5_obj, mode="r") as h5file:
-        return {
-            h5_path: h5_dataset[()]
-            for h5_path, h5_dataset in h5py_obj_dataset_gen(h5file, h5_path)
+            path: dataset[()]
+            for path, dataset in h5py_obj_dataset_gen(h5py_obj, h5_path)
         }
 
 
 def attrs_dict(
     h5_obj: FsPath | File | Group, h5_path: str = ""
 ) -> dict[str, dict[str, str | npt.NDArray[Any] | int | float]]:
-    """Load an HDF5 file from a fspath into a dictionary
-
-    Given a fspath this method loads an HDF5 file into a dictionary where the
-    key => value pairs are the HDF5-path => HDF5-dataset for the file. This
-    method relies on the h5_dataset_gen that is in this very module to
-    generate tuples of the form (HDF5-path, HDF5-dataset).
+    """Load all attributes into a dictionary: HDF5-path => attrs-dict
 
     Args:
-        h5_obj (str): Filepath to an HDF5 format file
-        h5_path (str): HDF5 path to recurse down from
+        h5_obj: fspath to an HDF5 file, or an h5py file/group
+        h5_path: path to start from; see `h5py_obj_gen`
 
     Returns:
-        Dictionary with key => value paris of HDF5-path => HDF5-dataset
+        Dictionary with key => value pairs of HDF5-path => attributes
 
     """
-    if is_group_like(h5_obj):
+    with _opened(h5_obj) as h5py_obj:
         return {
             k: cast("H5pyAttributesDict", {**v})
-            for k, v in h5py_obj_attrs_gen(h5_obj, h5_path=h5_path)
+            for k, v in h5py_obj_attrs_gen(h5py_obj, h5_path=h5_path)
         }
-    with File(str(h5_obj), mode="r") as h5file:
-        return attrs_dict(h5_obj=h5file, h5_path=h5_path)
+
+
+# -----------------------------------------------------------------------------
+# DEPRECATED
+# -----------------------------------------------------------------------------
+
+
+@deprecated("h5.is_h5py_group is deprecated; use h5.is_group")
+def is_h5py_group(obj: Any) -> TypeGuard[Group]:
+    """h5py.Group type guard (deprecated; use `h5.is_group`)"""
+    return is_group(obj)
+
+
+@deprecated("h5.is_h5py_file is deprecated; use h5.is_file")
+def is_h5py_file(obj: Any) -> TypeGuard[File]:
+    """h5py.File type guard (deprecated; use `h5.is_file`)"""
+    return is_file(obj)
+
+
+@deprecated("h5.is_h5py_dataset is deprecated; use h5.is_dataset")
+def is_h5py_dataset(obj: Any) -> TypeGuard[Dataset]:
+    """h5py.Dataset type guard (deprecated; use `h5.is_dataset`)"""
+    return is_dataset(obj)
+
+
+@deprecated("h5.is_group_like is deprecated; use h5.is_group")
+def is_group_like(obj: Any) -> TypeGuard[Group]:
+    """Same as `h5.is_group` (deprecated); `h5py.File` subclasses `h5py.Group`"""
+    return is_group(obj)
+
+
+@deprecated("h5.h5iter is deprecated; use h5.items")
+def h5iter(
+    h5_obj: FsPath | File | Group, h5_path: str = ""
+) -> Iterable[tuple[str, Dataset | Group]]:
+    """Alias for `h5.items` (deprecated)"""
+    return items(h5_obj, h5_path)
+
+
+@deprecated("h5.datasets_gen is deprecated; use h5.datasets")
+def datasets_gen(
+    h5_obj: FsPath | File | Group, h5_path: str = ""
+) -> Iterable[tuple[str, Dataset]]:
+    """Alias for `h5.datasets` (deprecated)"""
+    return datasets(h5_obj, h5_path)
+
+
+@deprecated("h5.groups_gen is deprecated; use h5.groups")
+def groups_gen(
+    h5_obj: FsPath | File | Group, h5_path: str = ""
+) -> Iterable[tuple[str, Group]]:
+    """Alias for `h5.groups` (deprecated)"""
+    return groups(h5_obj, h5_path)
+
+
+@deprecated("h5.attrs_gen is deprecated; use h5.attrs")
+def attrs_gen(
+    h5_obj: FsPath | File | Group, h5_path: str = ""
+) -> Iterable[tuple[str, AttributeManager]]:
+    """Alias for `h5.attrs` (deprecated)"""
+    return attrs(h5_obj, h5_path)
+
+
+@deprecated("h5.datasets_gen_from_fspath is deprecated; use h5.datasets")
+def datasets_gen_from_fspath(
+    fspath: FsPath, h5_path: str = ""
+) -> Iterable[tuple[str, Dataset]]:
+    """Alias for `h5.datasets` (deprecated)"""
+    return datasets(fspath, h5_path)
+
+
+@deprecated("h5.groups_gen_from_fspath is deprecated; use h5.groups")
+def groups_gen_from_fspath(
+    fspath: FsPath, h5_path: str = ""
+) -> Iterable[tuple[str, Group]]:
+    """Alias for `h5.groups` (deprecated)"""
+    return groups(fspath, h5_path)
+
+
+@deprecated("h5.attrs_gen_from_fspath is deprecated; use h5.attrs")
+def attrs_gen_from_fspath(
+    fspath: FsPath, h5_path: str = ""
+) -> Iterable[tuple[str, AttributeManager]]:
+    """Alias for `h5.attrs` (deprecated)"""
+    return attrs(fspath, h5_path)
