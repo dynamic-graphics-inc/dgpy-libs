@@ -10,7 +10,7 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Any, TypeAlias, TypeGuard
+from typing import Any, TypeAlias
 
 import numpy as np
 
@@ -45,14 +45,6 @@ __all__ = (
 Matcher: TypeAlias = Callable[[str], bool]
 
 
-def is_np_integer(obj: Any) -> TypeGuard[np.integer]:
-    return isinstance(obj, np.integer)
-
-
-def is_np_floating(obj: Any) -> TypeGuard[np.floating]:
-    return isinstance(obj, np.floating)
-
-
 def _json_scalar(value: Any) -> Any:
     if isinstance(value, np.bytes_ | bytes):
         try:
@@ -65,12 +57,8 @@ def _json_scalar(value: Any) -> Any:
 def _json_default(obj: Any) -> Any:
     if isinstance(obj, np.ndarray):
         return obj.tolist()
-    if isinstance(obj, np.generic):
+    if isinstance(obj, np.generic):  # np.integer, np.floating, np.bytes_, ...
         return _json_scalar(obj.item())
-    if is_np_floating(obj):
-        return float(obj)
-    if is_np_integer(obj):
-        return int(obj)
     if isinstance(obj, bytes):
         return _json_scalar(obj)
     _emsg = f"Object of type {type(obj)} is not JSON serializable"
@@ -79,10 +67,6 @@ def _json_default(obj: Any) -> Any:
 
 def _print_json(data: Any) -> None:
     console.print_json(data=data, default=_json_default)
-
-
-def true(string: str) -> bool:
-    return True
 
 
 def _py_globster(include: tuple[str, ...], exclude: tuple[str, ...]) -> Matcher:
@@ -137,8 +121,6 @@ class H5CliConfig:
         return (self.include is None or self.include == ("**/*",)) and not self.exclude
 
     def globster(self) -> Matcher:
-        if self.filter_is_none():
-            return true
         return make_globster(self.include or ("**/*",), self.exclude or None)
 
     def wants(self, obj: h5.Group | h5.Dataset) -> bool:
@@ -318,12 +300,12 @@ def dump(
         include=include,
         exclude=exclude,
     )
-    matcher = config.globster()
+    matcher = config.matcher()
     file_info = h5.FileInfo.from_fspath(fspath)
     data = {
         d["key"]: d
         for d in file_info.dump_gen(attributes=config.attributes)
-        if config.wants_h5type(d["h5type"]) and matcher(d["key"])
+        if config.wants_h5type(d["h5type"]) and (matcher is None or matcher(d["key"]))
     }
     if json_:
         _print_json(data)
@@ -379,8 +361,7 @@ def tree(
         datasets=datasets, attributes=attributes, groups=groups
     )
     file_info = h5.FileInfo.from_fspath(fspath)
-    # groups are the tree's structure, so they're always kept (`-g` alone
-    # means "no datasets"); otherwise `-d` would drop nested datasets
+    # groups are the tree's structure -> always kept
     data = file_info.dict(
         attributes=config.attributes, datasets=config.datasets, groups=True
     )

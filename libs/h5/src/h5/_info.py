@@ -12,7 +12,6 @@ from typing import (
     TYPE_CHECKING,
     Any,
     Literal,
-    TypeAlias,
     TypedDict,
     TypeVar,
     cast,
@@ -41,12 +40,10 @@ __all__ = (
     "GroupInfoDumpDict",
     "GroupLikeInfo",
     "H5Mixin",
-    "T_GroupInfo",
     "h5py_obj_info",
     "info",
 )
 
-T_GroupInfo = TypeVar("T_GroupInfo", bound="GroupInfo")
 _T = TypeVar("_T")
 
 
@@ -100,9 +97,6 @@ class FileInfoDumpDict(TypedDict):
     groups: list[str]
     attrs: dict[str, Any]
     datasets: list[str]
-
-
-H5TypedDict: TypeAlias = DatasetInfoDict | GroupInfoDict | FileInfoDict
 
 
 class H5ABC(ABC):

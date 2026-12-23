@@ -328,6 +328,8 @@ environment.python-version = "3.11"
 rules.unused-ignore-comment = "error"
 overrides = [
   { include = [ "libs/jsonbourne/src/jsonbourne/jsonlib.py" ], rules = { missing-union-attribute = "ignore" } },
+  # h5 re-exports its deprecated aliases (they still warn wherever they're used)
+  { include = [ "libs/h5/src/h5/__init__.py" ], rules = { deprecated = "ignore" } },
 ]
 analysis.allowed-unresolved-imports = [ "httpx", "jsonc2json", "rapidjson", "starlette.**" ]
 

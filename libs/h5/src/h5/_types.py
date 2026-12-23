@@ -22,14 +22,8 @@ __all__ = (
 
 if TYPE_CHECKING:
     PathLikeAny: TypeAlias = PathLike[Any]
-    PathLikeStr: TypeAlias = PathLike[str]
-    PathLikeBytes: TypeAlias = PathLike[bytes]
-    PathLikeStrBytes: TypeAlias = PathLikeStr | PathLikeBytes
 else:
     PathLikeAny = PathLike
-    PathLikeStr = PathLike
-    PathLikeBytes = PathLike
-    PathLikeStrBytes = PathLike
 
 FsPath: TypeAlias = str | Path | PathLikeAny
 FileOrGroup: TypeAlias = File | Group

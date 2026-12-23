@@ -4,7 +4,7 @@ requires = [ "uv-build>=0.8,<0.15" ]
 
 [project]
 name = "h5"
-version = "0.13.0"
+version = "0.13.1"
 description = "H5py utils"
 readme = "README.md"
 keywords = [ "h5", "h5py", "hdf5", "numpy" ]
@@ -23,8 +23,9 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = [
-  "h5py>=3.7",
+  "h5py>=3.11",
   "numpy>=1.23.2",
+  "typing-extensions>=4.5,<5; python_version<'3.13'",
 ]
 optional-dependencies.all = [
   "h5[cli,ry]",
@@ -41,10 +42,7 @@ urls.Repository = "https://github.com/dynamic-graphics-inc/dgpy-libs"
 scripts.h5 = "h5.cli:main"
 
 [dependency-groups]
-dev = [
-  "pytest>=8.4",
-  "pytest-cov>=6.1.1",
-]
+dev = [ "pytest>=9.2", "pytest-cov>=7.1" ]
 
 [tool.hatch]
 metadata.allow-direct-references = true
