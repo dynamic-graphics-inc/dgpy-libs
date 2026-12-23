@@ -59,7 +59,7 @@ extend = "../../pyproject.toml"
 
 [tool.pytest]
 # add cov to pytest args
-ini_options.addopts = [ "--cov=h5", "--cov-fail-under=75" ]
+ini_options.addopts = [ "--cov=h5", "--cov-fail-under=90" ]
 ini_options.markers = [ "version" ]
 ini_options.filterwarnings = [ "error" ]
 ini_options.asyncio_default_fixture_loop_scope = "function"
