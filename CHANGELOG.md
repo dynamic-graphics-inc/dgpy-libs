@@ -14,7 +14,7 @@
     - Fixed: `info(h5py.File)` returned a `GroupInfo` (now a `FileInfo`); `info(path)` is typed as returning `FileInfo`
     - Fixed: `get(key, default)` ignored an empty `GroupInfo` default
     - Walks are ~2x faster (each child object is opened once); broken soft links are listed by `keys`/`items` and skipped by `attrs`
-    - Walks skip a group they already walked, like `h5py.Group.visit` (hard links can make cycles, e.g. `f["loop"] = f`)
+    - Walks and `info` skip a group they already reached, like `h5py.Group.visit` (hard links can make cycles, e.g. `f["loop"] = f`, which raised `RecursionError`)
     - `info`, `FileInfo` and `GroupInfo` skip dangling links and named datatypes (they raised `TypeError`); `FileInfo.fssize` comes from h5py, so in-memory/file-like files work
     - Deprecated (PEP 702 `@deprecated`, so type checkers and editors flag them): `h5iter` (use `items`), `datasets_gen`/`datasets_gen_from_fspath` (use `datasets`), `groups_gen`/`groups_gen_from_fspath` (use `groups`), `attrs_gen`/`attrs_gen_from_fspath` (use `attrs`), `is_h5py_group`/`is_group_like` (use `is_group`), `is_h5py_file` (use `is_file`), `is_h5py_dataset` (use `is_dataset`); the legacy `h5_*` warnings now name their replacement
     - cli

@@ -204,3 +204,20 @@ def test_dump_skips_dangling_links_and_named_types(
     result = runner.invoke(cli, ["tree", filepath])
     assert result.exit_code == 0, result.output
     assert list(json.loads(result.output)["datasets"]) == ["d"]
+
+
+def test_info_cli_hard_link_cycle(tmp_path: Path, runner: CliRunner) -> None:
+    filepath = tmp_path / "cycle.h5"
+    with h5.File(filepath, mode="w") as f:
+        f.create_group("g").create_dataset("d", data=np.zeros(1))
+        f["loop"] = f["/"]  # hard link back to the root -> cycle
+        f["g"]["g_again"] = f["g"]  # hard link to itself
+    file_info = h5.info(filepath)
+    assert list(file_info.groups) == ["g"]
+    assert not file_info.groups["g"].groups
+    assert list(file_info.groups["g"].datasets) == ["d"]
+
+    for cmd in ("tree", "dump"):
+        result = runner.invoke(cli, [cmd, str(filepath)])
+        assert result.exit_code == 0, (cmd, result.output)
+    assert list(json.loads(result.output)) == ["/", "/g", "/g/d"]
