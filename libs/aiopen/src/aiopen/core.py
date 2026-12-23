@@ -265,7 +265,15 @@ class AiopenContextManager(
     __slots__ = ("_coro", "_obj")
 
     def __init__(self, coro: Any) -> None:
-        self._coro: CoroutineType[Any, Any, Any] = coro
+        self._coro: CoroutineType[
+            Any,
+            Any,
+            BufferedIOAsyncBase
+            | BufferedReaderAsync
+            | TextIOWrapperAsync
+            | FileIOAsync
+            | None,
+        ] = coro
         self._obj: (
             BufferedIOAsyncBase
             | BufferedReaderAsync
