@@ -139,14 +139,22 @@ def _opened(h5_obj: FsPath | File | Group) -> Generator[File | Group]:
 
 
 def _walk(
-    obj: Group | Dataset, path: str, *, root: bool
+    obj: Group | Dataset, path: str, *, root: bool, seen: set[Any]
 ) -> Iterator[tuple[str, Group | Dataset]]:
-    """Pre-order walk; paths are the paths traversed (parent path + key)"""
+    """Pre-order walk; paths are the paths traversed (parent path + key)
+
+    A group already walked (hard links can make cycles, e.g. `f["loop"] = f`)
+    is skipped, like `h5py.Group.visit` does
+    """
+    if isinstance(obj, Group):
+        if obj.id in seen:
+            return
+        seen.add(obj.id)
     if root:
         yield path, obj
     if isinstance(obj, Group):
         for key, item in obj.items():
-            yield from _walk(item, fmt_h5_path(path, key), root=True)
+            yield from _walk(item, fmt_h5_path(path, key), root=True, seen=seen)
 
 
 def h5py_obj_gen(
@@ -165,7 +173,7 @@ def h5py_obj_gen(
 
     """
     start = h5py_obj[h5_path] if h5_path else h5py_obj
-    yield from _walk(start, str(start.name), root=root)
+    yield from _walk(start, str(start.name), root=root, seen=set())
 
 
 def h5py_obj_keys_gen(

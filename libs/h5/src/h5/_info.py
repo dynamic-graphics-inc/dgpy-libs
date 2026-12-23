@@ -323,16 +323,7 @@ class GroupInfo(GroupLikeInfo):
 
     @classmethod
     def from_h5py_group(cls, h5py_group: h5py.Group) -> GroupInfo:
-        datasets = {}
-        groups = {}
-        for key, value in h5py_group.items():
-            if isinstance(value, h5py.Group):
-                groups[key] = GroupInfo.from_h5py_group(value)
-            elif isinstance(value, h5py.Dataset):
-                datasets[key] = DatasetInfo.from_h5py_dataset(value)
-            else:
-                _emsg = f"Unknown type: {type(value)}"
-                raise TypeError(_emsg)
+        groups, datasets = _children_info(h5py_group)
         attrs = dict(h5py_group.attrs)
         key = str(h5py_group.name)
         return cls(
@@ -397,32 +388,12 @@ class FileInfo(GroupLikeInfo):
 
     @classmethod
     def from_h5py_file(cls, h5py_group: h5py.File) -> FileInfo:
-        """Return `FileInfo` from `h5py.File` object
-
-        could do with dict-comprehension, but  not readable (imo)
-
-        ```
-        datasets_and_groups = {
-            obj.name: H5Group.from_h5py_group(obj)
-            if isinstance(obj, Group)
-            else H5Dataset.from_h5py_dataset(obj)
-            for obj in h5py_group.values()
-        }
-        ```
-        """
-        datasets = {}
-        groups = {}
-        for key, value in h5py_group.items():
-            if isinstance(value, h5py.Group):
-                groups[key] = GroupInfo.from_h5py_group(value)
-            elif isinstance(value, h5py.Dataset):
-                datasets[key] = DatasetInfo.from_h5py_dataset(value)
-            else:
-                _emsg = f"Unknown type: {type(value)}"
-                raise TypeError(_emsg)
+        """Return `FileInfo` from `h5py.File` object"""
+        groups, datasets = _children_info(h5py_group)
         attrs = dict(h5py_group.attrs)
         key = str(h5py_group.name)
-        fssize = path.getsize(h5py_group.file.filename)
+        # safe for in-mem file like
+        fssize = h5py_group.file.id.get_filesize()
         return cls(
             h5type="file",
             key=key,
@@ -477,6 +448,26 @@ class FileInfo(GroupLikeInfo):
             yield from group.dump_gen(attributes=attributes)
         for dataset in self.datasets.values():
             yield dataset.dump(attributes=attributes)
+
+
+def _children_info(
+    h5py_group: h5py.Group,
+) -> tuple[dict[str, GroupInfo], dict[str, DatasetInfo]]:
+    """Info for a group's child groups and datasets
+
+    Dangling/unresolvable links (`None`) and named datatypes are skipped
+    """
+    groups: dict[str, GroupInfo] = {}
+    datasets: dict[str, DatasetInfo] = {}
+    for key, value in h5py_group.items():
+        if isinstance(value, h5py.Group):
+            groups[key] = GroupInfo.from_h5py_group(value)
+        elif isinstance(value, h5py.Dataset):
+            datasets[key] = DatasetInfo.from_h5py_dataset(value)
+        elif value is not None and not isinstance(value, h5py.Datatype):
+            _emsg = f"Unknown type: {type(value)}"
+            raise TypeError(_emsg)
+    return groups, datasets
 
 
 def h5py_obj_info(

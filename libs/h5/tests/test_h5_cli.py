@@ -4,6 +4,7 @@ import json
 
 from typing import TYPE_CHECKING
 
+import h5py
 import numpy as np
 import pytest
 
@@ -182,3 +183,24 @@ def test_debug_goes_to_stderr(tmp_path: Path, runner: CliRunner) -> None:
     assert result.exit_code == 0, result.output
     assert "h5-debug" in result.stderr
     assert "/vanilla" in json.loads(result.stdout)
+
+
+def _file_w_dangling_link_and_named_type(filepath: Path) -> str:
+    with h5.File(filepath, mode="w") as f:
+        f.create_dataset("d", data=np.zeros(1))
+        f["broken"] = h5py.SoftLink("/nope")
+        f["named_type"] = np.dtype("f8")
+    return str(filepath)
+
+
+def test_dump_skips_dangling_links_and_named_types(
+    tmp_path: Path, runner: CliRunner
+) -> None:
+    filepath = _file_w_dangling_link_and_named_type(tmp_path / "x.h5")
+    result = runner.invoke(cli, ["dump", "-i", "/d", filepath])
+    assert result.exit_code == 0, result.output
+    assert list(json.loads(result.output)) == ["/d"]
+
+    result = runner.invoke(cli, ["tree", filepath])
+    assert result.exit_code == 0, result.output
+    assert list(json.loads(result.output)["datasets"]) == ["d"]

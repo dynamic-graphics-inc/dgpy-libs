@@ -329,3 +329,14 @@ def test_broken_soft_link(tmp_path: Path) -> None:
         f["broken"] = h5py.SoftLink("/nope")
     assert h5.keys_list(filepath) == ["/", "/broken", "/d"]
     assert list(h5.attrs_dict(filepath)) == ["/", "/d"]
+
+
+def test_hard_link_cycle(tmp_path: Path) -> None:
+    filepath = tmp_path / "cycle.h5"
+    with h5py.File(filepath, mode="w") as f:
+        f.create_group("g").create_dataset("d", data=np.zeros(1))
+        f["loop"] = f["/"]  # hard link back to the root -> cycle
+    # same as `h5py.Group.visit`: a group already walked is skipped
+    assert h5.keys_list(filepath) == ["/", "/g", "/g/d"]
+    assert h5.groups_keys_list(filepath) == ["/", "/g"]
+    assert h5.datasets_keys_list(filepath) == ["/g/d"]

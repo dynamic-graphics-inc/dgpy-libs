@@ -427,3 +427,14 @@ class TestH5FileInfoObj:
             TypeError, match=r"must be one of \('GroupInfo', 'DatasetInfo'\)"
         ):
             h5_test_file_info["vanilla"] = 123  # type: ignore[assignment]
+
+
+def test_h5_info_in_memory_file() -> None:
+    import io
+
+    with h5.File(io.BytesIO(), "w") as f:
+        f.create_dataset("d", data=np.zeros(3))
+        file_info = h5.info(f)
+        assert isinstance(file_info, FileInfo)
+        assert file_info.fssize == f.id.get_filesize()
+        assert "d" in file_info.datasets
